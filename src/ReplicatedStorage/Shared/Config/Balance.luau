@@ -219,6 +219,20 @@ Balance.Lighting = {
 			Bloom = { Intensity = 0.9, Threshold = 1.2, Size = 30 },
 			SunRays = { Intensity = 0, Spread = 0.5 },
 		},
+		Toxic = { -- Toxic Quarantine Zone: sickly green-yellow murk
+			Ambient = rgb(70, 82, 50), OutdoorAmbient = rgb(100, 118, 70), Brightness = 1.2, ExposureCompensation = -0.05,
+			Atmosphere = { Density = 0.5, Haze = 3.2, Glare = 0, Color = rgb(150, 175, 80), Decay = rgb(90, 110, 40) },
+			Color = { TintColor = rgb(225, 245, 190), Contrast = 0.1, Saturation = -0.05, Brightness = -0.02 },
+			Bloom = { Intensity = 0.6, Threshold = 1.6, Size = 26 },
+			SunRays = { Intensity = 0.05, Spread = 0.6 },
+		},
+		ToxicSmog = { -- smog bank: thick yellow-green fog
+			Ambient = rgb(60, 70, 42), OutdoorAmbient = rgb(84, 96, 58), Brightness = 0.8, ExposureCompensation = -0.15,
+			Atmosphere = { Density = 0.85, Haze = 4.5, Glare = 0, Color = rgb(150, 165, 70), Decay = rgb(80, 95, 35) },
+			Color = { TintColor = rgb(215, 235, 160), Contrast = 0.05, Saturation = -0.15, Brightness = -0.05 },
+			Bloom = { Intensity = 0.5, Threshold = 1.8, Size = 24 },
+			SunRays = { Intensity = 0, Spread = 0.5 },
+		},
 		Breach = {
 			Ambient = rgb(125, 40, 40), OutdoorAmbient = rgb(140, 70, 70), Brightness = 1.6, ExposureCompensation = 0,
 			Atmosphere = { Density = 0.4, Haze = 1.5, Glare = 0, Color = rgb(255, 140, 140), Decay = rgb(120, 40, 40) },

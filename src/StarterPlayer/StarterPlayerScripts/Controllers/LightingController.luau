@@ -36,6 +36,9 @@ local function areaFor(p: Vector3): string
 	if p.X > 4000 then
 		return "Lab"
 	end
+	if Biomes.Contains(Biomes.Toxic, p) then
+		return if workspace:GetAttribute("ToxicWeather") == "Smog" then "ToxicSmog" else "Toxic"
+	end
 	if Biomes.Contains(Biomes.Ocean, p) then
 		return if p.Z < 2750 then "OceanDeep" else "Ocean"
 	end

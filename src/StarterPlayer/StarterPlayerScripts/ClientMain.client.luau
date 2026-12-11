@@ -22,6 +22,7 @@ local ORDER = {
 	"TundraController",
 	"VolcanicController",
 	"OceanController",
+	"ToxicController",
 	"EventController",
 	"GraphicsController",
 	"LightingController",

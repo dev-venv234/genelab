@@ -544,7 +544,7 @@ end
 
 local weatherOverride: { [string]: string? } = {}
 local function stormStateOf(biome: any): string
-	return if biome.Id == "tundra" then "Blizzard" elseif biome.Id == "volcanic" then "Ashstorm" elseif biome.Id == "ocean" then "Surge" else "Rain"
+	return if biome.Id == "tundra" then "Blizzard" elseif biome.Id == "volcanic" then "Ashstorm" elseif biome.Id == "ocean" then "Surge" elseif biome.Id == "toxic" then "Smog" else "Rain"
 end
 
 local function setWeather(biome: any, state: string)

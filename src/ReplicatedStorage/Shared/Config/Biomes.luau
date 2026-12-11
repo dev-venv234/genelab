@@ -202,7 +202,8 @@ Biomes.Transit = {
 		{
 			Id = "toxic", Name = "Toxic Quarantine Zone", Depth = 5, Color = Color3.fromRGB(160, 255, 60), Tagline = "A city lost to the outbreak.",
 			Wins = 300, Mutation = "plaguehost",
-			Arrival = Vector3.new(4200, 400, 0),
+			Spot = Vector3.new(3000, 0, -2105), -- real terrain (Stage G.4)
+			ReturnAt = Vector3.new(2935, 0, -2140),
 		},
 	},
 }
@@ -529,8 +530,110 @@ Biomes.Ocean = {
 	Sounds = { Wind = "rbxassetid://9114891426", Storm = "rbxassetid://5911952995", AmbientVolume = 0.3, StormVolume = 0.4 },
 }
 
+------------------------------------------------------------------------
+-- Stage G.4: Toxic Quarantine Zone (the endgame biome). Own patch of the map (X 2500..3500, Z -2060..-3880).
+-- An abandoned city lost to an outbreak. Hazard: CONTAMINATION. The toxin meter fills in contaminated
+-- areas (worse the deeper you go, and in toxic pools); decon showers wash it off. Creepy, not gory.
+------------------------------------------------------------------------
+Biomes.Toxic = {
+	Id = "toxic",
+	Attr = "Toxic",
+	Name = "Toxic Quarantine Zone",
+	Depth = 5,
+	Box = true,
+	Bounds = { MinX = 2500, MaxX = 3500, MinZ = -3880, MaxZ = -2060, Ceiling = 230 },
+	MidX = 3000,
+	Entrance = Vector3.new(3000, 0, -2105),
+
+	Zones = {
+		{ Name = "Perimeter", Title = "Quarantine Perimeter", ZStart = -2065, ZEnd = -2650, Rarities = { Rare = 40, Epic = 60 }, CreatureGenes = 4, CreatureCount = 10, SampleCount = 16, StatMultiplier = 5.5, KillBiomass = 150 },
+		{ Name = "City", Title = "The Dead City", ZStart = -2650, ZEnd = -3250, Rarities = { Rare = 25, Epic = 75 }, CreatureGenes = 4, CreatureCount = 10, SampleCount = 14, StatMultiplier = 6.3, KillBiomass = 210 },
+		{ Name = "Hospital", Title = "Hospital District", ZStart = -3250, ZEnd = -3700, Rarities = { Rare = 10, Epic = 90 }, CreatureGenes = 4, CreatureCount = 8, SampleCount = 12, StatMultiplier = 7.2, KillBiomass = 280 },
+		{ Name = "Core", Title = "Ground Zero", ZStart = -3700, ZEnd = -3870, Rarities = { Epic = 100 }, CreatureGenes = 4, CreatureCount = 2, SampleCount = 4, StatMultiplier = 8.0, KillBiomass = 350 },
+	},
+
+	Boss = {
+		Name = "Patient Zero",
+		Zone = "Core",
+		Lair = Vector3.new(3000, 0, -3795), -- the hospital basement pit (Y found from the ground)
+		Genes = { "parasite", "mutagen", "toxinimmune", "rapidregen", "sporecloud" },
+		StatMultiplier = 10,
+		ModelScale = 2.7,
+		AggroRadius = 48,
+		LeashRadius = 38,
+		RespawnSeconds = 40 * 60,
+		KillBiomass = 2000,
+		ExclusiveGeneId = "patientzero",
+		ExclusiveGeneChance = 1,
+	},
+
+	-- City grid: a street every Block studs (Street wide), starting from the entrance.
+	City = { Block = 110, Street = 30, FirstZ = -2160 },
+	-- Basement pit under the boss
+	Pit = { Center = Vector3.new(3000, 0, -3795), Radius = 52, Depth = 13, RampFromX = 3052 },
+
+	-- Glowing toxic pools: walking in them is dangerous (heavy fill + body damage).
+	ToxicPools = {
+		{ Center = Vector3.new(3000, 0, -2950), Radius = 62 }, -- the Green Lake
+		{ Center = Vector3.new(2700, 0, -2300), Radius = 26 },
+		{ Center = Vector3.new(3300, 0, -2420), Radius = 22 },
+		{ Center = Vector3.new(2760, 0, -2720), Radius = 20 },
+		{ Center = Vector3.new(3250, 0, -2790), Radius = 28 },
+		{ Center = Vector3.new(2680, 0, -3100), Radius = 24 },
+		{ Center = Vector3.new(3340, 0, -3120), Radius = 30 },
+		{ Center = Vector3.new(2800, 0, -3420), Radius = 22 },
+		{ Center = Vector3.new(3220, 0, -3500), Radius = 26 },
+		{ Center = Vector3.new(2900, 0, -3640), Radius = 18 },
+		{ Center = Vector3.new(3120, 0, -3700), Radius = 20 },
+	},
+
+	-- Decon showers: stand in one to wash the toxin off (tagged DeconShower by the builder).
+	DeconStations = {
+		Vector3.new(3040, 0, -2190), Vector3.new(2800, 0, -2610), Vector3.new(3180, 0, -3010),
+		Vector3.new(2780, 0, -3260), Vector3.new(3000, 0, -3640),
+	},
+	DeconRadius = 12,
+
+	Landmarks = {
+		{ Id = "x_wall", Name = "Quarantine Wall & Checkpoint", Zone = "Perimeter", Position = Vector3.new(3000, 0, -2112), Radius = 60 },
+		{ Id = "x_camp", Name = "Abandoned Military Camp", Zone = "Perimeter", Position = Vector3.new(2780, 0, -2260), Radius = 55 },
+		{ Id = "x_decon", Name = "Decon Station Alpha", Zone = "Perimeter", Position = Vector3.new(2800, 0, -2610), Radius = 40 },
+		{ Id = "x_tower", Name = "The Fallen Skyscraper", Zone = "City", Position = Vector3.new(3260, 0, -2880), Radius = 70 },
+		{ Id = "x_lake", Name = "The Green Lake", Zone = "City", Position = Vector3.new(3000, 0, -2950), Radius = 70 },
+		{ Id = "x_plaza", Name = "Overgrown Plaza", Zone = "City", Position = Vector3.new(2720, 0, -3180), Radius = 55 },
+		{ Id = "x_hospital", Name = "St. Mercy Hospital", Zone = "Hospital", Position = Vector3.new(3000, 0, -3450), Radius = 80 },
+		{ Id = "x_facility", Name = "Outbreak Origin Facility", Zone = "Hospital", Position = Vector3.new(3290, 0, -3600), Radius = 60 },
+		{ Id = "x_core", Name = "Patient Zero's Ward", Zone = "Core", Position = Vector3.new(3000, 0, -3790), Radius = 70 },
+	},
+	LandmarkCheckSeconds = 1,
+
+	Hazard = {
+		Id = "toxin",
+		Name = "Toxin",
+		Kind = "toxin",
+		Max = 100,
+		ZoneFill = { Perimeter = 0.3, City = 1.3, Hospital = 2.4, Core = 3.6 }, -- per second, by zone
+		PoolFill = 22, -- extra per second standing in a toxic pool
+		PoolDps = 7, -- body damage per second in a pool
+		SmogMultiplier = 1.5, -- during a smog bank
+		NaturalRecover = 0.4,
+		DeconRecover = 35, -- per second inside a decon shower
+		SlowAbove = 65,
+		SlowPercent = 0.25,
+		FreezeAt = 100, -- fully contaminated: slow doubles + you start to sicken
+		OverheatDps = 5,
+		ResistGenes = { toxinimmune = 0.35, rapidregen = 0.15, mutagen = 0.1, parasite = 0.2, sporecloud = 0.1, patientzero = 0.3, regen = 0.05 },
+		MaxResist = 0.75,
+		TickSeconds = 1,
+		WarningAt = 50,
+	},
+
+	Weather = { ClearMin = 220, ClearMax = 440, StormMin = 60, StormMax = 130, FadeSeconds = 6 }, -- "Smog" = thick toxic fog
+	Sounds = { Wind = "rbxassetid://9112801967", Storm = "rbxassetid://5911952995", AmbientVolume = 0.3, StormVolume = 0.45 },
+}
+
 -- Every biome that has wild zones (WildService runs all of them).
-Biomes.Wild = { Biomes.Jungle, Biomes.Tundra, Biomes.Volcanic, Biomes.Ocean }
+Biomes.Wild = { Biomes.Jungle, Biomes.Tundra, Biomes.Volcanic, Biomes.Ocean, Biomes.Toxic }
 
 -- Zone the given world position is in (nil if outside every zone).
 function Biomes.ZoneAt(biome: any, position: Vector3): any

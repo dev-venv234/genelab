@@ -139,6 +139,36 @@ local function tick(player: Player)
 		if meter >= hazard.Max then
 			hurt(player, hazard.OverheatDps * hazard.TickSeconds)
 		end
+	elseif hazard.Kind == "toxin" then
+		-- TOXIN: contaminated zones fill it (worse deeper in), toxic pools a lot; decon showers wash it off.
+		local zone = Biomes.ZoneAt(biome, root.Position)
+		local fill = if zone then (hazard.ZoneFill[zone.Name] or 0) else 0
+		if workspace:GetAttribute(biome.Attr .. "Weather") == "Smog" then
+			fill *= hazard.SmogMultiplier
+		end
+		for _, pool in biome.ToxicPools do
+			if ((root.Position - pool.Center) * Vector3.new(1, 0, 1)).Magnitude <= pool.Radius then
+				fill += hazard.PoolFill
+				hurt(player, hazard.PoolDps * hazard.TickSeconds)
+				break
+			end
+		end
+		local washing = false
+		for _, shower in CollectionService:GetTagged("DeconShower") do
+			if shower:IsA("BasePart") and ((shower.Position - root.Position) * Vector3.new(1, 0.5, 1)).Magnitude <= (tonumber(shower:GetAttribute("Radius")) or 12) then
+				washing = true
+				break
+			end
+		end
+		if washing then
+			meter -= hazard.DeconRecover * hazard.TickSeconds
+			warm = true -- "decontaminating"
+		else
+			meter += (fill * (1 - resistanceOf(player, hazard)) - hazard.NaturalRecover) * hazard.TickSeconds
+		end
+		if meter >= hazard.Max then
+			hurt(player, hazard.OverheatDps * hazard.TickSeconds)
+		end
 	elseif hazard.Kind == "oxygen" then
 		-- OXYGEN + PRESSURE: underwater the meter fills (faster when deep); air pockets / the base / the surface refill it.
 		local inAir = root.Position.Y >= biome.SurfaceY - 2
