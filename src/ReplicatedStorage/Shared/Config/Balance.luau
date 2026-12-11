@@ -450,4 +450,38 @@ Balance.Hall.Bounds = { MinX = -120, MaxX = 120, MinZ = -250, MaxZ = 650, MaxY =
 Balance.Hall.LevelHeight = 30 -- ground floor + catwalks every 30 studs
 Balance.Hall.DoorOpenDelay = 0.35 -- door slides open before the lab teleport
 
+-- Stage H: music per area (free Creator Store tracks, chosen by description) + footsteps by surface.
+Balance.Music = {
+	Volume = 0.22,
+	FadeSeconds = 3.5,
+	CheckSeconds = 0.5,
+	ArenaBox = { Min = Vector3.new(-310, -100, -125), Max = Vector3.new(-120, 100, 65) }, -- the stadium (hall coordinates)
+	Tracks = {
+		hub = "rbxassetid://139860228956398", -- calm focused ambient (the Grand Hall)
+		lab = "rbxassetid://108419090121454", -- soft ambient pad (your private lab)
+		arena = "rbxassetid://9040111018", -- martial drums (the stadium)
+		jungle = "rbxassetid://1838926651",
+		tundra = "rbxassetid://107004346866760",
+		volcanic = "rbxassetid://1843867314",
+		ocean = "rbxassetid://9112795463",
+		toxic = "rbxassetid://9113048986",
+	},
+}
+
+Balance.Footsteps = {
+	Volume = 0.55,
+	CheckSeconds = 0.25,
+	Snow = "rbxassetid://510932495",
+	Dust = "rbxassetid://136355513209326", -- sand / ash / basalt
+	Hard = "rbxassetid://6362185620", -- concrete / tile / asphalt
+	Metal = "rbxassetid://138678968143719",
+	-- Enum.Material name -> which sound
+	Surfaces = {
+		Snow = "Snow", Glacier = "Snow", Ice = "Snow",
+		Sand = "Dust", Basalt = "Dust", Slate = "Dust", Ground = "Dust", CrackedLava = "Dust", Limestone = "Dust", Mud = "Dust",
+		Concrete = "Hard", Pavement = "Hard", Asphalt = "Hard", Marble = "Hard", Granite = "Hard", Brick = "Hard", Cobblestone = "Hard",
+		Metal = "Metal", DiamondPlate = "Metal", CorrodedMetal = "Metal",
+	},
+}
+
 return Balance
