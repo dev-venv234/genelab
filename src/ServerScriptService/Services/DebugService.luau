@@ -1,0 +1,228 @@
+--!strict
+-- REMOVE BEFORE LAUNCH (and set Balance.Debug.AllowDebugCommands = false).
+-- Test commands, typed in chat as "/gl <command>". They only work inside Roblox Studio,
+-- or for the place owner in a live server. Everyone else is ignored.
+--   /gl biomass 500      add Biomass
+--   /gl genes 2          add N copies of every gene
+--   /gl reload           simulate leave + rejoin (save, forget, load again)
+--   /gl save             save now
+--   /gl failstore on|off Studio only: make every DataStore call fail
+--   /gl peek             show what's actually stored for you
+--   /gl failrejoin       Studio only: save, then rejoin while the DataStore is failing
+--                        (you get kicked; your stored data must be untouched)
+--   /gl forcemutation [id]  your next splice is guaranteed to mutate (random, or e.g. fortress)
+--   /gl goto outer|mid|deep   teleport into a jungle zone
+--   /gl breach           start a containment breach now
+--   /gl bosshp N         set the breach boss's remaining HP
+--   /gl breachends N     make the breach escape in N seconds
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local TextChatService = game:GetService("TextChatService")
+local HttpService = game:GetService("HttpService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared.Config.Balance)
+local Biomes = require(game:GetService("ReplicatedStorage").Shared.Config.Biomes)
+local Genes = require(Shared.Config.Genes)
+local RemoteService = require(script.Parent.RemoteService)
+local DataService = require(script.Parent.DataService)
+local LabService = require(script.Parent.LabService)
+local EventService = require(script.Parent.EventService)
+local WildService = require(script.Parent.WildService)
+local Mutations = require(Shared.Config.Mutations)
+
+local DebugService = {}
+
+local function isAllowed(player: Player): boolean
+	if Balance.Debug.AllowDebugCommands ~= true then
+		return false
+	end
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		return player.UserId == game.CreatorId
+	end
+	local ok, rank = pcall(function()
+		return player:GetRankInGroup(game.CreatorId)
+	end)
+	return ok and rank >= 255
+end
+
+local commands: { [string]: (player: Player, args: { string }) -> string } = {
+	biomass = function(player, args)
+		local profile = DataService:Get(player)
+		if not profile then
+			return "No data loaded."
+		end
+		local amount = math.floor(tonumber(args[1]) or 500)
+		profile.Biomass = math.max(0, profile.Biomass + amount)
+		DataService:Sync(player)
+		return string.format("Biomass is now %d.", profile.Biomass)
+	end,
+	genes = function(player, args)
+		local profile = DataService:Get(player)
+		if not profile then
+			return "No data loaded."
+		end
+		local amount = math.floor(tonumber(args[1]) or 2)
+		for id in Genes do
+			profile.Genes[id] = math.max(0, (profile.Genes[id] or 0) + amount)
+		end
+		DataService:Sync(player)
+		return string.format("Added %d of every gene.", amount)
+	end,
+	reload = function(player)
+		return if DataService:Reload(player) then "Reloaded your data (simulated rejoin)." else "Reload failed - see Output."
+	end,
+	save = function(player)
+		return if DataService:Save(player, false) then "Saved." else "Save failed - see Output."
+	end,
+	failstore = function(_player, args)
+		if not RunService:IsStudio() then
+			return "failstore only works in Studio."
+		end
+		local on = args[1] ~= "off"
+		ServerStorage:SetAttribute("SimulateDataStoreFailure", on)
+		return "Simulated DataStore failure is " .. (if on then "ON" else "OFF")
+	end,
+	breach = function()
+		return if EventService:StartBreach() then "Containment breach started!" else "A breach is already running."
+	end,
+	bosshp = function(_player, args)
+		return if EventService:DebugSetBossHP(tonumber(args[1]) or 100) then "Boss HP set." else "No breach running."
+	end,
+	breachends = function(_player, args)
+		return if EventService:DebugEndsIn(tonumber(args[1]) or 5) then "Breach will escape soon." else "No breach running."
+	end,
+	goto = function(player, args)
+		local want = (args[1] or "outer"):lower()
+		local jungle = Biomes.Jungle
+		local target: Vector3? = nil
+		local label = ""
+		for _, zone in jungle.Zones do
+			if zone.Name:lower() == want then
+				target = Vector3.new(0, 0, zone.ZStart - 20)
+				label = zone.Title
+			end
+		end
+		for _, lm in jungle.Landmarks do
+			if lm.Id == want then
+				target = lm.Position + Vector3.new(0, 0, 14)
+				label = lm.Name
+			end
+		end
+		if not target then
+			local names = {}
+			for _, zone in jungle.Zones do
+				table.insert(names, zone.Name:lower())
+			end
+			for _, lm in jungle.Landmarks do
+				table.insert(names, lm.Id)
+			end
+			return "Places: " .. table.concat(names, ", ")
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { workspace.Terrain }
+		local hit = workspace:Raycast(Vector3.new(target.X, jungle.Bounds.Ceiling - 5, target.Z), Vector3.new(0, -400, 0), params)
+		local character = player.Character
+		if character then
+			character:PivotTo(CFrame.new(target.X, (if hit then hit.Position.Y else 10) + 5, target.Z))
+		end
+		return "Teleported to " .. label .. "."
+	end,
+	weather = function(_player, args)
+		local want = if (args[1] or ""):lower() == "clear" then "Clear" else "Rain"
+		WildService:DebugWeather(want)
+		return "Jungle weather: " .. want
+	end,
+	spawnboss = function()
+		WildService:DebugSpawnBoss()
+		return "Boss: " .. WildService:DebugCounts()
+	end,
+	forcemutation = function(player, args)
+		local id = args[1]
+		if id and id ~= "" and id ~= "random" and not Mutations[id] then
+			local ids = {}
+			for key in Mutations do
+				table.insert(ids, key)
+			end
+			table.sort(ids)
+			return "Unknown mutation. Options: random, " .. table.concat(ids, ", ")
+		end
+		LabService:ForceNextMutation(player, if id and Mutations[id] then id else nil)
+		return "Your next splice will mutate (" .. (if id and Mutations[id] then Mutations[id].Name else "random") .. ")."
+	end,
+	failrejoin = function(player)
+		if not RunService:IsStudio() then
+			return "failrejoin only works in Studio."
+		end
+		if not DataService:Save(player, true) then
+			return "Initial save failed."
+		end
+		local before = HttpService:JSONEncode(DataService:PeekStored(player.UserId))
+		ServerStorage:SetAttribute("SimulateDataStoreFailure", true)
+		DataService:ForgetAndLoad(player) -- should fail 3x and kick, without writing anything
+		ServerStorage:SetAttribute("SimulateDataStoreFailure", false)
+		local after = HttpService:JSONEncode(DataService:PeekStored(player.UserId))
+		return string.format("Stored data unchanged: %s | kicked: %s", tostring(before == after), tostring(player.Parent == nil or DataService:Get(player) == nil))
+	end,
+	peek = function(player)
+		local stored = DataService:PeekStored(player.UserId)
+		if type(stored) ~= "table" then
+			return "Nothing stored (or the store failed)."
+		end
+		return "Stored: " .. HttpService:JSONEncode(stored)
+	end,
+}
+
+-- Runs one command line like "biomass 500". Returns a message.
+function DebugService:Run(player: Player, line: string): string
+	if not isAllowed(player) then
+		return "Not allowed."
+	end
+	local args = string.split(string.lower(line), " ")
+	local name = table.remove(args, 1) or ""
+	local command = commands[name]
+	if not command then
+		return "Commands: biomass N, genes N, forcemutation [id], goto zone, breach, bosshp N, breachends N, reload, save, failstore on|off, failrejoin, peek"
+	end
+	local result = command(player, args)
+	print(string.format("[DebugService] %s ran /gl %s -> %s", player.Name, line, result))
+	return result
+end
+
+function DebugService:Init()
+	if Balance.Debug.AllowDebugCommands ~= true then
+		return
+	end
+	local command = Instance.new("TextChatCommand")
+	command.Name = "GeneLabDebugCommand"
+	command.PrimaryAlias = "/gl"
+	command.Parent = TextChatService
+	command.Triggered:Connect(function(source: TextSource, text: string)
+		local player = Players:GetPlayerByUserId(source.UserId)
+		if not player or not isAllowed(player) then
+			return
+		end
+		local line = text:gsub("^%s*/gl%s*", "")
+		RemoteService:Notify(player, DebugService:Run(player, line), "info")
+	end)
+
+	-- Studio-only hook so automated tests can run commands without typing in chat.
+	if RunService:IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "GeneLabDebugHook"
+		hook.OnInvoke = function(player: Player, line: string)
+			return DebugService:Run(player, line)
+		end
+		hook.Parent = ServerStorage
+	end
+end
+
+function DebugService:Start() end
+
+return DebugService
