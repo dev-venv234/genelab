@@ -136,6 +136,8 @@ local function newProfile(): Types.PlayerData
 		ActiveCreatureId = nil,
 		Discoveries = {},
 		Landmarks = {},
+		UnlockedBiomes = { jungle = true },
+		BiomeStats = {},
 		Stats = { Battles = 0, Wins = 0, WinStreak = 0, BestStreak = 0, HighestBiome = 0 },
 		NextSpecimenNumber = 1,
 		Settings = {},
@@ -191,6 +193,13 @@ function DataService.migrate(data: any): Types.PlayerData
 		version = 4
 	end
 
+	if version < 5 then
+		-- v5 (expansion Stage F): biome unlocks + per-biome stats. Total wins already lives in Stats.Wins.
+		data.UnlockedBiomes = { jungle = true }
+		data.BiomeStats = {}
+		version = 5
+	end
+
 	data.DataVersion = version
 
 	local defaults = newProfile() :: any
@@ -216,6 +225,25 @@ function DataService.migrate(data: any): Types.PlayerData
 	for id, v in data.Landmarks do
 		if type(id) ~= "string" or v ~= true then
 			data.Landmarks[id] = nil
+		end
+	end
+	if type(data.UnlockedBiomes) ~= "table" then
+		data.UnlockedBiomes = {}
+	end
+	for id, v in data.UnlockedBiomes do
+		if type(id) ~= "string" or v ~= true then
+			data.UnlockedBiomes[id] = nil
+		end
+	end
+	data.UnlockedBiomes.jungle = true -- the Jungle is always free
+	if type(data.BiomeStats) ~= "table" then
+		data.BiomeStats = {}
+	end
+	for id, st in data.BiomeStats do
+		if type(id) ~= "string" or type(st) ~= "table" then
+			data.BiomeStats[id] = nil
+		else
+			st.Visits = math.max(0, math.floor(tonumber(st.Visits) or 0))
 		end
 	end
 	for _, creature in data.Creatures do
@@ -512,6 +540,7 @@ function DataService:GetClientView(player: Player): Types.ClientView?
 		Stats = table.clone(profile.Stats),
 		Discoveries = table.clone(profile.Discoveries),
 		Landmarks = table.clone(profile.Landmarks),
+		UnlockedBiomes = table.clone(profile.UnlockedBiomes),
 		Settings = table.clone(profile.Settings),
 	}
 end

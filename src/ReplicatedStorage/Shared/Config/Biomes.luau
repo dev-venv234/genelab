@@ -146,6 +146,100 @@ Biomes.Jungle = {
 	Minimap = { SizePixels = 190, ShowUndiscovered = false },
 }
 
+------------------------------------------------------------------------
+-- Stage F: the Biome Transit Station (in the Grand Hall, east of the Jungle Gate)
+-- Unlock rule: WINS or the KEY MUTATION (own a creature with it, or have discovered it).
+-- Stage G replaces each placeholder Arrival with the real biome.
+------------------------------------------------------------------------
+Biomes.Transit = {
+	Station = { Center = Vector3.new(272, 0, -120), Radius = 90, Height = 62 },
+	Entrance = { WallX = 121, CenterZ = -120, Width = 50, Height = 40 }, -- opening cut into the hall's east wall
+	ArrivalSpot = Vector3.new(222, 0, -120), -- where you appear when you come back to the station
+	JungleReturn = Vector3.new(-40, 0, -278), -- return portal just inside the Jungle
+	GateRadius = 78, -- gates stand on this circle around the station center
+	GateAnglesDeg = { -72, -36, 0, 36, 72 },
+	PromptDistance = 14, -- the server also re-checks the player is this close (+ slack)
+	DistanceSlack = 8,
+	SequenceSeconds = 2.4, -- flash + loading screen
+	FlashSeconds = 0.45,
+	StreamTimeout = 3, -- seconds to wait for the destination to load before moving the player
+	UnlockCheckSeconds = 3,
+	Tips = {
+		"Wins OR a rare mutation will open the next biome. Splicers can skip ahead.",
+		"Your creature follows you through the portal. Keep it healthy before you go.",
+		"Deeper biomes hold rarer genes, and harder creatures.",
+		"The Discovery Board shows hints for the key mutations.",
+		"Every biome has a return portal back to the station.",
+	},
+	Gates = {
+		{
+			Id = "jungle", Name = "The Jungle", Depth = 1, Color = Color3.fromRGB(80, 210, 90), Tagline = "Humid. Dense. Alive.",
+			Wins = 0, Mutation = nil,
+			Arrival = nil, -- Stage E: the Jungle Gate side (found from the ground at runtime)
+			JungleSpot = Vector3.new(0, 0, -272),
+		},
+		{
+			Id = "tundra", Name = "Frozen Tundra", Depth = 2, Color = Color3.fromRGB(140, 215, 255), Tagline = "Glaciers, crevasses, and a cold that bites.",
+			Wins = 25, Mutation = "cryoadaptation",
+			Arrival = Vector3.new(3000, 400, 0),
+		},
+		{
+			Id = "volcanic", Name = "Volcanic Wasteland", Depth = 3, Color = Color3.fromRGB(255, 110, 40), Tagline = "Lava rivers under a sky of ash.",
+			Wins = 75, Mutation = "magmablood",
+			Arrival = Vector3.new(3400, 400, 0),
+		},
+		{
+			Id = "ocean", Name = "Deep Ocean Trench", Depth = 4, Color = Color3.fromRGB(40, 140, 255), Tagline = "Pressure, darkness, and something huge below.",
+			Wins = 150, Mutation = "abyssalgills",
+			Arrival = Vector3.new(3800, 400, 0),
+		},
+		{
+			Id = "toxic", Name = "Toxic Quarantine Zone", Depth = 5, Color = Color3.fromRGB(160, 255, 60), Tagline = "A city lost to the outbreak.",
+			Wins = 300, Mutation = "plaguehost",
+			Arrival = Vector3.new(4200, 400, 0),
+		},
+	},
+}
+
+function Biomes.GateById(id: string): any
+	for _, gate in Biomes.Transit.Gates do
+		if gate.Id == id then
+			return gate
+		end
+	end
+	return nil
+end
+
+-- Pure progress check used by the server (authoritative) and the client (gate screens).
+-- `data` is a profile or a ClientView: needs Stats.Wins, Creatures, Discoveries, UnlockedBiomes.
+function Biomes.GateProgress(gate: any, data: any): any
+	local wins = (data.Stats and tonumber(data.Stats.Wins)) or 0
+	local needWins = gate.Wins or 0
+	local hasMutation = false
+	if gate.Mutation then
+		if data.Discoveries and data.Discoveries[gate.Mutation] == true then
+			hasMutation = true
+		elseif data.Creatures then
+			for _, creature in data.Creatures do
+				if creature.MutationId == gate.Mutation then
+					hasMutation = true
+					break
+				end
+			end
+		end
+	end
+	local byWins = wins >= needWins
+	local unlocked = (data.UnlockedBiomes ~= nil and data.UnlockedBiomes[gate.Id] == true) or gate.Id == "jungle"
+	return {
+		Unlocked = unlocked,
+		Eligible = unlocked or byWins or hasMutation,
+		ByWins = byWins,
+		ByMutation = hasMutation,
+		Wins = wins,
+		NeedWins = needWins,
+	}
+end
+
 -- Zone the given world position is in (nil if outside every zone).
 function Biomes.ZoneAt(biome: any, position: Vector3): any
 	local b = biome.Bounds

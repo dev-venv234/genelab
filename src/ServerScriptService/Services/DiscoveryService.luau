@@ -60,7 +60,7 @@ local function buildBoard()
 	gui.Name = "BoardGui"
 	gui.Face = Enum.NormalId.Back -- faces down the hall toward the spawn
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(1680, 760)
+	gui.CanvasSize = Vector2.new(1680, 1100)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 400
 

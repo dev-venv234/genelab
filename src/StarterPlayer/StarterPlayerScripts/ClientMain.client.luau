@@ -18,6 +18,7 @@ local ORDER = {
 	"TradeController",
 	"WildController",
 	"JungleController",
+	"TransitController",
 	"EventController",
 	"GraphicsController",
 	"LightingController",

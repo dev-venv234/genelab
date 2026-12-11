@@ -31,6 +31,7 @@ local DataService = require(script.Parent.DataService)
 local LabService = require(script.Parent.LabService)
 local EventService = require(script.Parent.EventService)
 local WildService = require(script.Parent.WildService)
+local TransitService = require(script.Parent.TransitService)
 local Mutations = require(Shared.Config.Mutations)
 
 local DebugService = {}
@@ -133,6 +134,60 @@ local commands: { [string]: (player: Player, args: { string }) -> string } = {
 			character:PivotTo(CFrame.new(target.X, (if hit then hit.Position.Y else 10) + 5, target.Z))
 		end
 		return "Teleported to " .. label .. "."
+	end,
+	wins = function(player, args)
+		local profile = DataService:Get(player)
+		if not profile then
+			return "no profile"
+		end
+		profile.Stats.Wins = math.max(0, math.floor(tonumber(args[1]) or 0))
+		DataService:Sync(player)
+		return "Total wins set to " .. profile.Stats.Wins
+	end,
+	givemut = function(player, args)
+		-- adds a test creature carrying the mutation (or, with "discover", just marks it discovered)
+		local profile = DataService:Get(player)
+		local id = args[1] or ""
+		if args[2] == "discover" then
+			profile.Discoveries[id] = true
+		else
+			table.insert(profile.Creatures, { Id = "dbg" .. id, Name = "Debug " .. id, Genes = { "speed" }, MutationId = id, Wins = 0, Losses = 0 })
+		end
+		DataService:Sync(player)
+		return "ok " .. id
+	end,
+	droptest = function(player)
+		local profile = DataService:Get(player)
+		for i = #profile.Creatures, 1, -1 do
+			if string.sub(profile.Creatures[i].Id, 1, 3) == "dbg" then
+				table.remove(profile.Creatures, i)
+			end
+		end
+		profile.Discoveries.plaguehost = nil
+		DataService:Sync(player)
+		return "test creatures removed"
+	end,
+	unlockcheck = function(player)
+		TransitService:DebugEvaluate(player)
+		local profile = DataService:Get(player)
+		local list = {}
+		for id in profile.UnlockedBiomes do
+			table.insert(list, id)
+		end
+		table.sort(list)
+		return "Unlocked: " .. table.concat(list, ", ")
+	end,
+	relock = function(player)
+		local profile = DataService:Get(player)
+		profile.UnlockedBiomes = { jungle = true }
+		DataService:Sync(player)
+		return "Biomes re-locked (except the Jungle)."
+	end,
+	travel = function(player, args)
+		task.spawn(function()
+			TransitService:DebugTravel(player, (args[1] or "station"):lower())
+		end)
+		return "Travelling..."
 	end,
 	weather = function(_player, args)
 		local want = if (args[1] or ""):lower() == "clear" then "Clear" else "Rain"

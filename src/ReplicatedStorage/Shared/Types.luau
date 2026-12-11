@@ -116,6 +116,8 @@ export type PlayerData = {
 	Creatures: { CreatureRecord },
 	ActiveCreatureId: string?,
 	Discoveries: { [string]: boolean }, -- [mutationId] = true
+	UnlockedBiomes: { [string]: boolean }, -- [biomeId] = true (Config/Biomes.Transit)
+	BiomeStats: { [string]: { Visits: number } },
 	Landmarks: { [string]: boolean }, -- [landmarkId] = true (Config/Biomes)
 	Stats: { Battles: number, Wins: number, WinStreak: number?, BestStreak: number?, HighestBiome: number? },
 	NextSpecimenNumber: number,
@@ -136,6 +138,7 @@ export type ClientView = {
 	Discoveries: { [string]: boolean },
 	Settings: PlayerSettings,
 	Landmarks: { [string]: boolean }?,
+	UnlockedBiomes: { [string]: boolean }?,
 }
 
 return {}

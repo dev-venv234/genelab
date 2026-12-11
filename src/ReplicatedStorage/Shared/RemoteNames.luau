@@ -32,6 +32,9 @@ return {
 		BreachResult = "BreachResult", -- server -> all: ({Contained, Top = {{Name, Damage, Percent}}})
 		QueueState = "QueueState", -- server -> client: ({InQueue, Tier, Range, JoinedAt})
 		BattleState = "BattleState", -- server -> client: ({Phase, ...})
+		TransitSequence = "TransitSequence", -- server -> client: (biomeId, seconds) start the flash + loading screen
+		TransitDone = "TransitDone", -- server -> client: () end the loading screen
+		BiomeUnlocked = "BiomeUnlocked", -- server -> all: (playerName, biomeName, color, how)
 		BattleResult = "BattleResult", -- server -> client: (results table)
 	},
 }
