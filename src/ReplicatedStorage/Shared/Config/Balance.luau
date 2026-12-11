@@ -1,0 +1,411 @@
+--!strict
+-- ALL tunable numbers live here. Change a number, the game changes.
+
+local Balance = {}
+
+-- Creature stats before any genes are added.
+Balance.BaseStats = {
+	HP = 100,
+	Speed = 12, -- studs per second
+	Damage = 10, -- per hit
+	AttackSpeed = 1.0, -- attacks per second
+	Size = 1.0, -- body scale
+}
+
+-- Final stats can never go below these.
+Balance.StatMinimums = {
+	HP = 20,
+	Speed = 4,
+	Damage = 1,
+	AttackSpeed = 0.3,
+}
+
+-- What a brand-new player starts with: [geneId] = copies
+Balance.StarterGenes = {
+	armor = 2,
+	speed = 2,
+	claws = 2,
+}
+
+Balance.Data = {
+	DataVersion = 5, -- bump when the save format changes, and add a step in DataService.migrate
+	StoreName = "GeneLab_PlayerData",
+	KeyPrefix = "Player_",
+	AutosaveSeconds = 120,
+	MaxRetries = 3,
+	RetryBackoff = { 1, 2, 4 }, -- seconds to wait after failed attempt 1, 2, 3
+	SessionLockStaleSeconds = 300, -- a lock older than this is treated as abandoned (crashed server)
+	ShutdownTimeout = 25, -- max seconds BindToClose waits for saves
+	LoadFailMessage = "Your data didn't load, so we stopped you to keep it safe. Please rejoin!",
+	LockedMessage = "Your data is still being saved by another server. Please rejoin in a moment!",
+}
+
+Balance.Lab = {
+	-- Splice slots, incubation time and storage come from LabUpgrades (by lab level).
+	MinGenesPerSplice = 2,
+	MaxStationDistance = 14, -- how close (studs) you must be to a station to use it
+	CreatureSpawnOffset = 7, -- studs in front of the incubator where creatures pop out
+}
+
+-- The main hall and its lab doors.
+Balance.Hall = {
+	LabDoorCount = 24, -- doors that can be assigned (the hall has 12 built; extras show SEALED)
+	TouchCooldown = 1.5, -- seconds between door / pad / airlock triggers per player
+	MutationLightSeconds = 15, -- door light stays purple this long after a mutation hatches
+}
+
+-- Private lab copies (one per player), far away from the hall.
+Balance.Labs = {
+	Origin = Vector3.new(5000, 0, 0),
+	Spacing = 1100, -- more than twice the streaming radius + lab size, so other players' labs never load on your device
+	Columns = 6, -- labs fill a compact grid (6 across, then the next row) instead of one endless line
+}
+
+-- Private lab airlock (decontamination sequence)
+Balance.Airlock = {
+	DoorSeconds = 0.6, -- door slide time
+	MistSeconds = 2.2, -- mist jets firing
+	ScanSeconds = 1.6, -- scan light sweep
+	AutoCloseSeconds = 5, -- an open door closes itself after this long
+}
+
+Balance.Trade = {
+	RequestCooldown = 5, -- seconds between trade requests per player
+	RequestTimeout = 20, -- an unanswered request expires
+	CountdownSeconds = 3,
+	MaxCreatures = 4, -- per side
+	MaxGeneCopies = 99, -- per gene per side
+	ZoneCheckSeconds = 0.5,
+	PromptDistance = 10,
+	LogStoreName = "GeneLab_TradeLog",
+	-- Stage D: trading wing
+	BoothCheckSeconds = 0.4, -- how often booths look for two players facing each other
+	BoothLeaveTolerance = 3, -- studs you can drift out of your booth side before the trade cancels
+	VipLabLevel = 4, -- Lab Level needed to go up to the VIP balcony (cosmetic)
+	MarketStoreName = "GeneLab_Market",
+	MarketKey = "Market_v1",
+	MarketSyncSeconds = 120, -- merge this server's trade stats into the global market every N seconds
+	MarketRecentCount = 10, -- recent trades shown on the big screen
+	MarketTopCount = 6, -- "most traded genes" rows
+}
+
+Balance.Discovery = {
+	StoreName = "GeneLab_Discoveries",
+	Key = "FirstDiscoverers",
+	RefreshSeconds = 60,
+	BannerSeconds = 6,
+}
+
+-- The Wild (jungle past the Jungle Gate). Zones run deeper along -Z.
+Balance.Wild = {
+	-- Layout, zones, spawn counts and rarities now live in Config/Biomes (Biomes.Jungle).
+	SampleRespawnMin = 180, -- seconds (3-5 min)
+	SampleRespawnMax = 300,
+	SampleHoldDuration = 1,
+	CreatureRespawnSeconds = 45,
+	AggroRadius = 28, -- studs from a wild creature to your creature
+	LeashDistance = 60, -- run this far from your opponent and the fight ends (escaped)
+	WanderRadius = 30,
+	WanderInterval = 4,
+	GeneDropChance = 0.25, -- chance a beaten wild creature drops a zone gene
+	KnockoutRestSeconds = 60, -- knocked-out creature rests this long in the Incubator
+	ThinkSeconds = 0.25,
+}
+
+-- Containment breach events (Phase 6).
+Balance.Breach = {
+	IntervalMin = 25 * 60, -- seconds between breaches (random in this range)
+	IntervalMax = 40 * 60,
+	DurationSeconds = 5 * 60, -- contain it in time or it escapes
+	AlarmAfterEscapeSeconds = 30,
+	BaseHP = 15000,
+	HPPerExtraPlayer = 0.5, -- +50% HP for every player beyond the first
+	WalkSpeed = 9,
+	CreatureAggroRange = 120, -- creatures within this range of the boss attack it automatically
+	SlamInterval = 5,
+	ProwlRadius = 80, -- boss roams this far from the tank when no creature is near -- seconds between ground slams
+	SlamWindup = 1.3, -- red ring warning before the slam lands
+	SlamRadius = 16,
+	SlamDamage = 70,
+	MinContribution = 0.02, -- dealt at least 2% of the boss's HP to get a reward roll
+	RewardBiomass = 60,
+	ExclusiveGeneId = "breach",
+	ExclusiveGeneChance = 0.10,
+	RewardRarities = { Rare = 60, Epic = 40 }, -- otherwise one gene of these rarities
+	KnockoutRestSeconds = 60,
+}
+
+-- Lighting presets (client blends between them as you move: hall / lab / wild / breach alarm).
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+Balance.Lighting = {
+	BlendSeconds = 1.5,
+	Presets = {
+		Hub = {
+			Ambient = rgb(95, 102, 112), OutdoorAmbient = rgb(140, 145, 150), Brightness = 2.4, ExposureCompensation = 0,
+			Atmosphere = { Density = 0.33, Haze = 1.2, Glare = 0.2, Color = rgb(205, 222, 215), Decay = rgb(106, 124, 112) },
+			Color = { TintColor = rgb(255, 250, 244), Contrast = 0.06, Saturation = 0.06, Brightness = 0.02 },
+			Bloom = { Intensity = 0.6, Threshold = 1.6, Size = 24 },
+			SunRays = { Intensity = 0.12, Spread = 0.6 },
+		},
+		Lab = {
+			Ambient = rgb(88, 112, 145), OutdoorAmbient = rgb(90, 110, 140), Brightness = 1.2, ExposureCompensation = -0.15,
+			Atmosphere = { Density = 0.22, Haze = 0, Glare = 0, Color = rgb(170, 200, 255), Decay = rgb(120, 150, 200) },
+			Color = { TintColor = rgb(214, 232, 255), Contrast = 0.12, Saturation = -0.05, Brightness = 0 },
+			Bloom = { Intensity = 0.9, Threshold = 1.2, Size = 24 },
+			SunRays = { Intensity = 0, Spread = 0.5 },
+		},
+		Wild = {
+			Ambient = rgb(80, 102, 70), OutdoorAmbient = rgb(120, 140, 105), Brightness = 2.2, ExposureCompensation = 0,
+			Atmosphere = { Density = 0.45, Haze = 2.2, Glare = 0.4, Color = rgb(175, 205, 150), Decay = rgb(90, 122, 80) },
+			Color = { TintColor = rgb(242, 255, 236), Contrast = 0.06, Saturation = 0.15, Brightness = 0 },
+			Bloom = { Intensity = 0.5, Threshold = 1.8, Size = 24 },
+			SunRays = { Intensity = 0.22, Spread = 0.8 },
+		},
+		WildDeep = { -- under the Deep Jungle canopy: darker, greener, thicker haze
+			Ambient = rgb(52, 74, 50), OutdoorAmbient = rgb(86, 110, 80), Brightness = 1.6, ExposureCompensation = -0.1,
+			Atmosphere = { Density = 0.52, Haze = 2.8, Glare = 0.25, Color = rgb(140, 175, 125), Decay = rgb(60, 92, 58) },
+			Color = { TintColor = rgb(230, 250, 228), Contrast = 0.1, Saturation = 0.2, Brightness = -0.02 },
+			Bloom = { Intensity = 0.6, Threshold = 1.6, Size = 24 },
+			SunRays = { Intensity = 0.3, Spread = 0.9 },
+		},
+		WildRain = { -- a rain shower anywhere in the jungle
+			Ambient = rgb(60, 70, 68), OutdoorAmbient = rgb(92, 102, 100), Brightness = 1.1, ExposureCompensation = -0.2,
+			Atmosphere = { Density = 0.6, Haze = 3, Glare = 0, Color = rgb(150, 162, 160), Decay = rgb(80, 90, 88) },
+			Color = { TintColor = rgb(220, 232, 236), Contrast = 0.08, Saturation = -0.15, Brightness = -0.04 },
+			Bloom = { Intensity = 0.4, Threshold = 2, Size = 24 },
+			SunRays = { Intensity = 0, Spread = 0.5 },
+		},
+		Tundra = { -- Frozen Tundra, clear: cold bright glare
+			Ambient = rgb(120, 140, 165), OutdoorAmbient = rgb(150, 170, 195), Brightness = 2.2, ExposureCompensation = 0.1,
+			Atmosphere = { Density = 0.32, Haze = 1.2, Glare = 0.2, Color = rgb(200, 222, 245), Decay = rgb(150, 180, 215) },
+			Color = { TintColor = rgb(225, 238, 255), Contrast = 0.05, Saturation = -0.05, Brightness = 0.02 },
+			Bloom = { Intensity = 0.5, Threshold = 1.8, Size = 26 },
+			SunRays = { Intensity = 0.15, Spread = 0.8 },
+		},
+		TundraBlizzard = { -- whiteout: thick haze, short sight lines
+			Ambient = rgb(130, 140, 155), OutdoorAmbient = rgb(150, 158, 170), Brightness = 1.2, ExposureCompensation = 0,
+			Atmosphere = { Density = 0.78, Haze = 4, Glare = 0, Color = rgb(220, 228, 238), Decay = rgb(190, 200, 215) },
+			Color = { TintColor = rgb(235, 240, 250), Contrast = -0.05, Saturation = -0.3, Brightness = 0.03 },
+			Bloom = { Intensity = 0.3, Threshold = 2, Size = 22 },
+			SunRays = { Intensity = 0, Spread = 0.5 },
+		},
+		Breach = {
+			Ambient = rgb(125, 40, 40), OutdoorAmbient = rgb(140, 70, 70), Brightness = 1.6, ExposureCompensation = 0,
+			Atmosphere = { Density = 0.4, Haze = 1.5, Glare = 0, Color = rgb(255, 140, 140), Decay = rgb(120, 40, 40) },
+			Color = { TintColor = rgb(255, 175, 175), Contrast = 0.2, Saturation = -0.2, Brightness = 0 },
+			Bloom = { Intensity = 1, Threshold = 1.2, Size = 30 },
+			SunRays = { Intensity = 0, Spread = 0.5 },
+		},
+	},
+	ScreenShakeBigHit = 0.9, -- studs of camera shake on big hits (Rend, slams, Supernova, ambush)
+}
+
+Balance.Prompts = {
+	HoldDuration = 0.5,
+	MaxActivationDistance = 10,
+}
+
+Balance.Creature = {
+	NamePrefix = "Specimen #",
+	FollowDistance = 6, -- studs of gap between the owner and the creature's front edge
+	FollowTolerance = 1.5, -- don't bother moving if within this much of the follow distance
+	ThinkInterval = 0.1, -- seconds between AI updates
+	AttackRange = 5, -- studs from the creature's front edge to the target's edge
+	PromptDistance = 12,
+	TeleportIfFartherThan = 80, -- creature warps behind its owner if it falls this far behind (teleports, respawns)
+	DummyMaxDistance = 120, -- "Attack Dummy" only works when the dummy is this close (i.e. in your own lab)
+}
+
+-- Body proportions for gray-box creatures (multiplied by Size).
+Balance.CreatureVisuals = {
+	BodyWidth = 4,
+	BodyHeight = 2.5,
+	BodyLength = 5,
+	HeadSize = 2.5,
+	LegLength = 2,
+	LegThickness = 1,
+	SprinterLegBonus = 1.5, -- extra leg length per Sprinter gene
+	SprinterLegThickness = 0.6,
+	PlateThickness = 0.7, -- per Carapace gene
+	SpineHeight = 1.4,
+	SpikeLength = 2.8, -- per Razor Claws gene
+	SpikeThickness = 0.6,
+	BodyTintToWhite = 0.35, -- lightens the blended body color so gene parts stand out
+	EyeSize = 0.45,
+	TailLength = 2.2,
+	UseMeshBody = true, -- Phase 7: use the AI-generated body (ServerStorage.Templates.CreatureBody)
+	MeshBodyScale = Vector3.new(1.05, 1.55, 0.95), -- mesh size relative to the body box (W, H, L)
+	EyeTintValue = 0.3, -- eye brightness (0 = black, 1 = full gene color)
+	EyeTintSaturationBoost = 0.35, -- makes the eye color richer than the pale body
+	EyeShineSize = 0.22, -- white eye highlight, relative to eye size
+}
+
+-- Client-side creature animation (visual only).
+Balance.CreatureAnimation = {
+	StrideRate = 0.55, -- leg cycles per stud travelled
+	LegSwingDegrees = 32,
+	LungePullBack = 0.6, -- studs the head pulls back during an attack wind-up
+	LungeThrust = 1.4, -- studs the head snaps forward on the hit
+	LungeRecoverSeconds = 0.18,
+}
+
+-- Combat rules shared by lab and arena.
+Balance.Combat = {
+	AttackWindup = 0.25, -- telegraph before every auto-attack lands (this is what you dodge)
+	HitLeeway = 1.5, -- extra studs of range allowed when a wind-up resolves
+	DuplicateCooldownMultiplier = 0.75, -- same gene in two slots: ability once, -25% cooldown
+	BleedTickSeconds = 1,
+}
+
+-- Space / A-button dodge.
+Balance.Dodge = {
+	Cooldown = 3,
+	IFrames = 0.25,
+	Distance = 8, -- studs sideways
+	Duration = 0.2,
+	HopVelocity = 10,
+	PerfectWindow = 0.15, -- a dodge pressed this close to the hit counts as "perfect" (Echo Sense refund)
+}
+
+Balance.Battle = {
+	CountdownSeconds = 3,
+	MatchSeconds = 90,
+	HealthMultiplier = 4, -- battle-only HP boost so fights last long enough for skill to matter (1 = raw stats)
+	TickSeconds = 0.1,
+	ArenaRadius = 60, -- 120-stud circle
+	ArenaOrigin = Vector3.new(0, 0, 3000), -- far from the lab
+	ArenaSpacing = 400, -- between simultaneous arenas
+	SpawnOffset = 25, -- studs from center where each creature starts
+	ResultsSeconds = 8, -- loser sees results this long before returning
+	RewardChoiceSeconds = 20, -- winner must pick a gene within this time (else first is picked)
+	WinnerBiomass = 50,
+	LoserBiomass = 15,
+	MoveSpeedTolerance = 1.6, -- anti-teleport: allowed speed multiplier
+	MoveSlack = 3, -- anti-teleport: extra studs allowed per check
+	CameraMinZoom = 10,
+	CameraMaxZoom = 22,
+	CameraOffset = Vector3.new(2, 1.5, 0), -- over-the-shoulder
+}
+
+Balance.Queue = {
+	MatchmakingInterval = 1,
+	-- After waiting AfterSeconds, accept opponents within +/-Range tiers.
+	TierWidening = {
+		{ AfterSeconds = 0, Range = 0 },
+		{ AfterSeconds = 15, Range = 1 },
+		{ AfterSeconds = 30, Range = 2 },
+	},
+	-- Power tier = floor((HP*HP + Damage*Damage + Speed*Speed + AttackSpeed*AttackSpeed) / Divisor)
+	PowerTier = { HP = 0.1, Damage = 2, Speed = 1, AttackSpeed = 10, Divisor = 10 },
+}
+
+Balance.Controls = {
+	AbilityKeys = { "Q", "E", "R", "F" },
+	SecretKey = "G", -- mutation secret ability
+	ToggleControlKey = "C", -- in the wild: switch between controlling yourself and your creature
+}
+
+Balance.Mutations = {
+	BaseChance = 0.05, -- per splice (+ lab level MutationBonus)
+	ComboPreference = 0.5, -- when a mutation rolls and the recipe qualifies for a combo one, chance it's the combo one
+	RevealSeconds = 3.5, -- how long the MUTATION DETECTED banner stays up
+}
+
+-- Status effects in battle.
+Balance.Effects = {
+	TickSeconds = 1, -- poison / regen / aura tick rate
+}
+
+Balance.Rarities = {
+	Common = Color3.fromRGB(170, 170, 175),
+	Uncommon = Color3.fromRGB(95, 220, 115),
+	Rare = Color3.fromRGB(80, 160, 255),
+	Epic = Color3.fromRGB(190, 110, 255),
+	Breach = Color3.fromRGB(255, 60, 70), -- exclusive: only from containment breaches
+	Apex = Color3.fromRGB(120, 255, 90), -- exclusive: only from the jungle boss (the Heart)
+}
+
+-- REMOVE BEFORE LAUNCH: debug tools.
+-- Practice bot only ever runs inside Roblox Studio. Debug commands (/gl ...) work in Studio
+-- or for the place owner only.
+Balance.Debug = {
+	AllowDebugCommands = true,
+	SimulateDataStoreFailure = false, -- Studio only: every DataStore call fails
+	PracticeBotInStudio = true,
+	PracticeBotAfterSeconds = 5,
+	BotDodgeChance = 0.35, -- chance the bot dodges a wind-up
+	BotAbilityChancePerTick = 0.06,
+}
+
+Balance.Dummy = {
+	MaxHP = 500,
+	RespawnSeconds = 3,
+}
+
+-- Max calls per player per remote within Window seconds. Extra calls are ignored and logged.
+Balance.RateLimits = {
+	Default = { MaxCalls = 10, Window = 1 },
+	RequestSplice = { MaxCalls = 3, Window = 2 },
+	GetPlayerData = { MaxCalls = 5, Window = 2 },
+	UseAbility = { MaxCalls = 8, Window = 1 },
+	Dodge = { MaxCalls = 6, Window = 1 },
+	CancelQueue = { MaxCalls = 3, Window = 1 },
+	ChooseReward = { MaxCalls = 3, Window = 1 },
+	SetActiveCreature = { MaxCalls = 3, Window = 2 },
+	ReleaseCreature = { MaxCalls = 3, Window = 2 },
+	BuyLabUpgrade = { MaxCalls = 3, Window = 2 },
+	TradeRespond = { MaxCalls = 3, Window = 2 },
+	TradeSetOffer = { MaxCalls = 10, Window = 1 },
+	TradeSetReady = { MaxCalls = 6, Window = 1 },
+	TradeConfirm = { MaxCalls = 6, Window = 1 },
+	TradeCancel = { MaxCalls = 3, Window = 1 },
+	WildToggleControl = { MaxCalls = 4, Window = 1 },
+	UpdateSettings = { MaxCalls = 3, Window = 2 },
+}
+
+Balance.UI = {
+	ToastSeconds = 3,
+	DamageNumberSeconds = 0.9,
+	HitFlashSeconds = 0.1,
+	IncubatorPulseSpeed = 4, -- glass pulses per ~second
+}
+
+Balance.Assets = {
+	PopSoundId = "rbxassetid://140323850218372",
+	MutationSoundId = "rbxassetid://73774648241042",
+	SirenSoundId = "rbxassetid://126273009125126",
+	ClickSoundId = "rbxassetid://88442833509532",
+	HitSoundId = "rbxassetid://109316755832781",
+	SwingSoundId = "rbxassetid://132176641904643",
+	TeleportSoundId = "rbxassetid://122252210397654",
+	AbilitySoundId = "rbxassetid://90752152489928",
+	SuccessSoundId = "rbxassetid://79679432766240",
+	PickupSoundId = "rbxassetid://123626946290219",
+	BigImpactSoundId = "rbxassetid://138533090376585",
+}
+
+-- Hall of Fame leaderboards (expansion Stage B)
+Balance.HallOfFame = {
+	RefreshSeconds = 180, -- how often boards re-read the global top lists (2-5 min)
+	PushSeconds = 120, -- how often online players' scores are written
+	TopCount = 10,
+	StoreVersion = "v1", -- bump to reset all boards
+	Boards = {
+		{ Key = "Wins", Title = "TOP WINS", Board = "Board_Wins", Stat = "Wins" },
+		{ Key = "Streak", Title = "BEST WIN STREAK", Board = "Board_Streak", Stat = "BestStreak" },
+		{ Key = "Mutations", Title = "MUTATIONS DISCOVERED", Board = "Board_Mutations", Stat = "Discoveries" },
+		{ Key = "Biome", Title = "DEEPEST BIOME REACHED", Board = "Board_Biome", Stat = "HighestBiome" },
+	},
+	BiomeNames = { [0] = "—", [1] = "Jungle", [2] = "Tundra", [3] = "Volcanic", [4] = "Deep Ocean", [5] = "Toxic Wastes" },
+	StatueBoard = "Wins", -- top 3 of this board stand on the pedestals
+}
+Balance.Hall.WalkwaySpeed = 14
+Balance.Hall.ElevatorSpeed = 12
+Balance.Hall.ElevatorWait = 4
+Balance.Hall.Bounds = { MinX = -120, MaxX = 120, MinZ = -250, MaxZ = 650, MaxY = 140 } -- Grand Hall interior (breach + alarm UI)
+Balance.Hall.LevelHeight = 30 -- ground floor + catwalks every 30 studs
+Balance.Hall.DoorOpenDelay = 0.35 -- door slides open before the lab teleport
+
+return Balance
