@@ -32,6 +32,23 @@ Zeta.Strength = { PerLabLevel = 100, PerWin = 10, PerCreature = 15, PerGene = 2 
 Zeta.Anim = { Idle = "rbxassetid://507766666", Wave = "rbxassetid://507770239", Point = "rbxassetid://507770453" }
 Zeta.HeldCard = { Size = Vector3.new(1.6, 1.0, 0.06), Offset = CFrame.new(0, -0.35, -0.55) }
 
+-- Decorative ZETA LABS drones. Purely visual, client-side, never collidable. Phone mode gets fewer.
+Zeta.Drones = {
+	HallCount = 10,
+	PhoneHallCount = 4,
+	ArenaCount = 5,
+	PhoneArenaCount = 2,
+	Hall = { Min = Vector3.new(-105, 30, -235), Max = Vector3.new(105, 115, 625) }, -- air space inside the main hall
+	Arena = { Center = Vector3.new(-214, 0, -32), MinRadius = 52, MaxRadius = 76, MinY = 64, MaxY = 74 }, -- orbit lane inside the stadium roof
+	Speed = { 14, 26 }, -- studs per second
+	TurnRate = 1.6, -- how sharply they steer
+	BobHeight = 0.5,
+	RotorSpin = 40, -- radians per second
+	ActiveDistance = 320, -- drones further than this from the camera are frozen/hidden
+	Color = Color3.fromRGB(34, 40, 52),
+	Glow = Color3.fromRGB(70, 225, 255),
+}
+
 Zeta.Card = { ShowSeconds = 7, FirstShowSeconds = 9 }
 
 function Zeta.ClearanceFor(level: number): { Name: string, Color: Color3 }

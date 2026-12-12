@@ -30,6 +30,7 @@ local ORDER = {
 	"NameplateController",
 	"ArenaFxController",
 	"ZetaIdController",
+	"DroneController",
 	"MusicController",
 	"FootstepController",
 	"EventController",
