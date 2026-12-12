@@ -21,6 +21,8 @@ local scanned: { [Player]: boolean } = {}
 local busy = false -- the guard serves one player at a time
 local queue: { Player } = {}
 local restCF: CFrame? = nil
+local waveTrack: AnimationTrack? = nil
+local idleTrack: AnimationTrack? = nil
 
 local function guardModel(): Model?
 	for _, m in CollectionService:GetTagged("ZetaGuard") do
@@ -98,6 +100,74 @@ local function turnTo(guard: Model, target: Vector3, seconds: number)
 	guard:PivotTo(goal)
 end
 
+-- The player pulls out their ID: the right arm comes up and a card appears in their hand (visible to everyone).
+local function pullOutId(player: Player, info: any): (() -> ())?
+	local char = player.Character
+	local hand = char and char:FindFirstChild("RightHand") :: BasePart?
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if not char or not hand or not animator then
+		return nil
+	end
+	local H = Zeta.HeldCard
+	-- the arm comes up using Roblox's standard "point" emote (the joints are animation-driven, so we can't just rotate them)
+	local anim = Instance.new("Animation")
+	anim.AnimationId = Zeta.Anim.Point
+	local armTrack = animator:LoadAnimation(anim)
+	armTrack.Priority = Enum.AnimationPriority.Action
+	armTrack.Looped = true
+	armTrack:Play(0.2)
+	local card = Instance.new("Part")
+	card.Name = "ZetaIdCard"
+	card.Size = H.Size
+	card.Color = Color3.fromRGB(12, 22, 42)
+	card.Material = Enum.Material.SmoothPlastic
+	card.CanCollide = false
+	card.CanQuery = false
+	card.CanTouch = false
+	card.Massless = true
+	card.CFrame = hand.CFrame * H.Offset
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(320, 200)
+	gui.Parent = card
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(12, 22, 42)
+	bg.BorderSizePixel = 0
+	bg.Parent = gui
+	local band = Instance.new("Frame")
+	band.Size = UDim2.fromScale(1, 0.26)
+	band.BackgroundColor3 = Color3.fromRGB(70, 225, 255)
+	band.BorderSizePixel = 0
+	band.Parent = bg
+	local function text(t: string, pos: UDim2, size: UDim2, color: Color3, font: Enum.Font, parent: Instance)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Position = pos
+		l.Size = size
+		l.Text = t
+		l.TextColor3 = color
+		l.Font = font
+		l.TextScaled = true
+		l.Parent = parent
+	end
+	text("Z  ZETA LABS", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.22), Color3.fromRGB(12, 22, 42), Enum.Font.GothamBlack, band)
+	text(string.upper(info.Name), UDim2.fromScale(0.06, 0.38), UDim2.fromScale(0.88, 0.22), Color3.new(1, 1, 1), Enum.Font.GothamBold, bg)
+	text("LEVEL " .. info.Level .. "  " .. info.Clearance, UDim2.fromScale(0.06, 0.64), UDim2.fromScale(0.88, 0.15), Color3.fromRGB(70, 225, 255), Enum.Font.GothamMedium, bg)
+	text(info.Number, UDim2.fromScale(0.06, 0.82), UDim2.fromScale(0.5, 0.12), Color3.fromRGB(190, 205, 225), Enum.Font.Code, bg)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = card
+	weld.Parent = card
+	card.Parent = char
+	return function()
+		armTrack:Stop(0.25)
+		card:Destroy()
+	end
+end
+
 local function runScan(player: Player)
 	local guard = guardModel()
 	local profile: any = DataService:Get(player)
@@ -132,7 +202,11 @@ local function runScan(player: Player)
 		restCF = guard:GetPivot()
 	end
 	turnTo(guard, root.Position, C.TurnSeconds)
+	if waveTrack then
+		waveTrack:Play()
+	end
 	say(guard, if first then C.IssueLine else C.AskLine)
+	local putAway = pullOutId(player, payload)
 	RemoteService:FireClient(RemoteNames.Events.IdScan, player, payload)
 	task.wait(1.2)
 	local beam = guard:FindFirstChild("ScanBeam") :: BasePart?
@@ -148,7 +222,11 @@ local function runScan(player: Player)
 		eye.Color = Color3.fromRGB(90, 255, 140)
 	end
 	say(guard, string.format(C.GrantedLine, player.DisplayName))
-	task.wait(C.SpeechSeconds)
+	task.wait(C.SpeechSeconds * 0.6)
+	if putAway then
+		putAway()
+	end
+	task.wait(C.SpeechSeconds * 0.4)
 	if eye then
 		eye.Color = Color3.fromRGB(255, 80, 80)
 	end
@@ -179,6 +257,29 @@ end
 function CheckpointService:Init() end
 
 function CheckpointService:Start()
+	task.spawn(function()
+		local guard = guardModel()
+		while not guard do
+			task.wait(1)
+			guard = guardModel()
+		end
+		local hum = (guard :: Model):FindFirstChildOfClass("Humanoid")
+		if hum then
+			local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+			local function track(id: string, looped: boolean): AnimationTrack
+				local a = Instance.new("Animation")
+				a.AnimationId = id
+				local t = animator:LoadAnimation(a)
+				t.Looped = looped
+				return t
+			end
+			idleTrack = track(Zeta.Anim.Idle, true)
+			waveTrack = track(Zeta.Anim.Wave, false)
+			if idleTrack then
+				idleTrack:Play()
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		scanned[p] = nil
 	end)

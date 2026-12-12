@@ -6,7 +6,7 @@ Zeta.Company = "ZETA LABS"
 Zeta.Division = "GENETIC RESEARCH DIVISION"
 
 Zeta.Checkpoint = {
-	ScanRadius = 24, -- studs from the guard before he asks to see your ID
+	ScanRadius = 17, -- studs from the guard before he asks to see your ID
 	PollSeconds = 0.4,
 	TurnSeconds = 0.5,
 	BeamSeconds = 1.6, -- how long the scanner beam stays on
@@ -27,6 +27,10 @@ Zeta.Clearances = {
 
 -- Strength rating shown on the badge: purely a display of how far the player has come.
 Zeta.Strength = { PerLabLevel = 100, PerWin = 10, PerCreature = 15, PerGene = 2 }
+
+-- Animations (Roblox's standard R15 emotes) and the prop the player holds up while being scanned.
+Zeta.Anim = { Idle = "rbxassetid://507766666", Wave = "rbxassetid://507770239", Point = "rbxassetid://507770453" }
+Zeta.HeldCard = { Size = Vector3.new(1.6, 1.0, 0.06), Offset = CFrame.new(0, -0.35, -0.55) }
 
 Zeta.Card = { ShowSeconds = 7, FirstShowSeconds = 9 }
 
