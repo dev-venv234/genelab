@@ -11,8 +11,8 @@ local NAVY = Color3.fromRGB(14, 26, 48)
 
 -- candidate spots (x, z, facing yaw in degrees)
 local SPOTS = {
-	{ -62, 585, 0 }, { 56, 585, 0 }, { -62, 440, 0 }, { 56, 440, 0 }, { -62, 330, 0 }, { 56, 330, 0 },
-	{ -62, 190, 0 }, { 56, 190, 0 }, { -62, 60, 0 }, { 56, 60, 0 }, { -62, -90, 0 }, { 56, -90, 0 },
+	{ -76, 585, 0 }, { 64, 585, 0 }, { -76, 440, 0 }, { 64, 440, 0 }, { -76, 300, 0 }, { 64, 300, 0 },
+	{ -76, 160, 0 }, { 64, 160, 0 }, { -76, 20, 0 }, { 64, 20, 0 }, { -76, -110, 0 }, { 64, -110, 0 },
 	{ -96, -32, 90 },
 }
 
@@ -107,7 +107,7 @@ function Builder.Build(): string
 		prompt.ObjectText = "ZETA Scooter"
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.HoldDuration = 0.25
-		prompt.MaxActivationDistance = 10
+		prompt.MaxActivationDistance = 18
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = pad
 		CS:AddTag(pad, "ScooterDock")
