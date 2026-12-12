@@ -28,6 +28,7 @@ local ORDER = {
 	"ArenaDisplayController",
 	"PredictionController",
 	"NameplateController",
+	"ArenaFxController",
 	"MusicController",
 	"FootstepController",
 	"EventController",

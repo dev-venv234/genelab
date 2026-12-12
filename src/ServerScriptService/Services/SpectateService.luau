@@ -20,6 +20,9 @@ local SpectateService = {}
 local A = Balance.Arena
 local liveFolder: Folder
 local lastEmoteAt: { [Player]: number } = {}
+local lastHp: { [number]: { number } } = {} -- [matchId] = { hpA, hpB } for spotting big hits
+local pulseCount = 0
+local celebrateCount = 0
 
 ------------------------------------------------------------------------
 -- Live data for the screens
@@ -57,8 +60,36 @@ local function publish(prefix: string, snap: any?)
 	end
 end
 
+-- A big hit (a chunk of max HP in one tick) makes the crowd react: bump a counter the clients watch.
+local function detectPulses(list: { any })
+	local seen: { [number]: boolean } = {}
+	for _, snap in list do
+		seen[snap.Id] = true
+		if snap.InStadium and snap.Phase == "Fight" then
+			local prev = lastHp[snap.Id]
+			if prev then
+				for i, f in snap.Fighters do
+					local drop = (prev[i] or f.Hp) - f.Hp
+					if drop >= f.MaxHp * A.Crowd.BigHitFraction then
+						pulseCount += 1
+						liveFolder:SetAttribute("Stadium_Pulse", pulseCount)
+						liveFolder:SetAttribute("Stadium_PulseSide", i)
+					end
+				end
+			end
+			lastHp[snap.Id] = { snap.Fighters[1].Hp, snap.Fighters[2].Hp }
+		end
+	end
+	for id in lastHp do
+		if not seen[id] then
+			lastHp[id] = nil
+		end
+	end
+end
+
 local function publishAll()
 	local list = BattleService:GetSpectateData()
+	detectPulses(list)
 	local stadium, featured = nil, nil
 	for _, snap in list do
 		if snap.InStadium then
@@ -285,6 +316,26 @@ function SpectateService:Init()
 end
 
 function SpectateService:Start()
+	-- the stadium winner: names, where the winning creature stands, and a counter the clients watch for the celebration
+	BattleService.MatchStarted:Connect(function(snap: any)
+		if snap.InStadium then
+			liveFolder:SetAttribute("Stadium_WinnerName", "")
+			liveFolder:SetAttribute("Stadium_WinnerIndex", 0)
+		end
+	end)
+	BattleService.MatchEnded:Connect(function(snap: any, winnerIndex: number, _reason: string)
+		if not snap.InStadium then
+			return
+		end
+		local winner = snap.Fighters[winnerIndex]
+		local model = winner and winner.Model
+		local root = if model then model:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		celebrateCount += 1
+		liveFolder:SetAttribute("Stadium_WinnerName", if winner then winner.Name else "")
+		liveFolder:SetAttribute("Stadium_WinnerIndex", winnerIndex)
+		liveFolder:SetAttribute("Stadium_WinnerPos", if root then root.Position else snap.Origin)
+		liveFolder:SetAttribute("Stadium_Celebrate", celebrateCount)
+	end)
 	BattleService.PlayerQueued:Connect(function(player: Player)
 		leave(player, false)
 		player:SetAttribute("Spectating", nil)

@@ -1874,4 +1874,24 @@ function BattleService:DebugFighterState(player: Player): { [string]: any }?
 	return { Phase = match.Phase, HP = f.Creature.Humanoid.Health, OppHP = f.Opponent.Creature.Humanoid.Health, OppName = f.Opponent.Name }
 end
 
+-- Damage that belongs to the arena floor (the Vent Floor), not to either fighter. Hurts every fighter in range
+-- equally, only while the fight is on.
+function BattleService:HazardDamage(matchId: number, position: Vector3, radius: number, amount: number): number
+	local match = matches[matchId]
+	local hurt = 0
+	if not match or match.Kind ~= "Arena" or match.Phase ~= "Fight" then
+		return 0
+	end
+	for _, f in match.Fighters do
+		if match.Phase ~= "Fight" then
+			return hurt
+		end
+		if flat(f.Creature.Root.Position - position).Magnitude <= radius then
+			dealDamage(match, nil, f, amount, "hazard", false)
+			hurt += 1
+		end
+	end
+	return hurt
+end
+
 return BattleService

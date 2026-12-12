@@ -35,6 +35,7 @@ local TransitService = require(script.Parent.TransitService)
 local HazardService = require(script.Parent.HazardService)
 local CreatureService = require(script.Parent.CreatureService)
 local BattleService = require(script.Parent.BattleService)
+local ArenaVariantService = require(script.Parent.ArenaVariantService)
 local Mutations = require(Shared.Config.Mutations)
 
 local DebugService = {}
@@ -271,6 +272,14 @@ local commands: { [string]: (player: Player, args: { string }) -> string } = {
 		end
 		DataService:Sync(player)
 		return string.format("points %d | streak %d | correct %d | daily earned %d", profile.PredictionPoints, profile.Stats.PredStreak or 0, profile.Stats.PredCorrect or 0, profile.PredictionDaily.Earned)
+	end,
+	arenavariant = function(_player, args)
+		-- /gl arenavariant flat|pillars|hazard|tundra|volcanic|ocean|toxic  : forces the NEXT stadium match's floor
+		local id = tostring(args[1] or "")
+		if ArenaVariantService:DebugForce(id) then
+			return "Next stadium match: " .. id
+		end
+		return "Options: flat, pillars, hazard, tundra, volcanic, ocean, toxic"
 	end,
 	queue = function(player)
 		BattleService:Enqueue(player)

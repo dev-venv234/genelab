@@ -516,6 +516,52 @@ Balance.Arena = {
 		FollowHeight = 9,
 		TerminalPrompt = { ActionText = "Watch Fights", ObjectText = "Arena Screens", Distance = 12 },
 	},
+
+	-- Stage 4: the stadium floor rotates through these layouts, one per match. A biome floor is only offered once
+	-- at least one of the two fighters has unlocked that biome. Only the Vent Floor changes the fight (it hurts
+	-- both fighters equally); every other floor is looks-only.
+	Variants = {
+		Order = { "flat", "pillars", "hazard", "tundra", "volcanic", "ocean", "toxic" },
+		Defs = {
+			flat = { Name = "Classic Floor" },
+			pillars = { Name = "Pillar Pit" },
+			hazard = { Name = "Vent Floor" },
+			tundra = { Name = "Frozen Floor", Biome = "tundra", FloorColor = Color3.fromRGB(190, 222, 245), Material = Enum.Material.Ice, Accent = Color3.fromRGB(150, 215, 255) },
+			volcanic = { Name = "Magma Floor", Biome = "volcanic", FloorColor = Color3.fromRGB(46, 40, 42), Material = Enum.Material.Basalt, Accent = Color3.fromRGB(255, 110, 40) },
+			ocean = { Name = "Tide Floor", Biome = "ocean", FloorColor = Color3.fromRGB(34, 86, 120), Material = Enum.Material.Slate, Accent = Color3.fromRGB(80, 200, 255) },
+			toxic = { Name = "Quarantine Floor", Biome = "toxic", FloorColor = Color3.fromRGB(60, 70, 52), Material = Enum.Material.Concrete, Accent = Color3.fromRGB(150, 255, 70) },
+		},
+		Pillars = { Count = 6, Ring = 34, Radius = 3, Height = 22 },
+		Vents = { Count = 6, Ring = 22, Radius = 6.5, WarnSeconds = 2, BurstSeconds = 0.8, Damage = 12, CycleMin = 7, CycleMax = 12 },
+		AccentParts = 16, -- decorative pieces on a biome floor
+		CleanupSeconds = 14, -- after a match ends, the layout is cleared if no new match has started
+	},
+
+	-- Crowd sound (client): louder with more spectators, and it reacts to big hits.
+	Crowd = {
+		BaseVolume = 0.16, -- ambience level with the stadium nearly empty
+		PerSpectator = 0.012, -- added per person spectating
+		ActiveBoost = 0.08, -- added while a fight is on
+		MaxVolume = 0.5,
+		BigHitFraction = 0.05, -- a hit this big (fraction of max HP in one 0.2s tick) makes the crowd react; normal hits are ~3.5%, heavy hits and abilities reach 5%+
+		PulseBoost = 0.26, -- extra volume right after a big hit, fading out
+		PulseSeconds = 2.6,
+		ReactVolume = 0.55,
+		NearDistance = 280, -- you hear the crowd within this many studs of the stadium (or while spectating)
+		Loop = "rbxassetid://9119562311",
+		Gasp = "rbxassetid://9114013034",
+		Cheer = "rbxassetid://132414301633353",
+	},
+
+	-- Win celebration (client): confetti, spotlight beams on the winner.
+	Celebration = {
+		Seconds = 8,
+		ConfettiBursts = 5,
+		ConfettiPerBurst = 90,
+		BeamCount = 6,
+		CheerVolume = 0.6,
+		Colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 80), Color3.fromRGB(90, 220, 255), Color3.fromRGB(150, 255, 120), Color3.fromRGB(220, 130, 255) },
+	},
 }
 
 -- Arena Expansion, stage 3: PREDICTIONS. Read this before changing anything here.

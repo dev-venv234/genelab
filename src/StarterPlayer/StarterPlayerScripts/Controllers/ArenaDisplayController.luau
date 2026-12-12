@@ -67,6 +67,11 @@ local function drawOne(model: Instance)
 			bar.Size = UDim2.fromScale(math.clamp(hp / math.max(1, maxHp), 0, 1), 1)
 		end
 	end
+	local title = lbl("Title")
+	if title then
+		local variant = attr("Variant")
+		title.Text = if type(variant) == "string" and variant ~= "" then "GENE LAB ARENA  \u{00B7}  " .. string.upper(variant) else "GENE LAB ARENA"
+	end
 	local phase = attr("Phase")
 	if timer then
 		if phase == "Fight" then
@@ -78,7 +83,7 @@ local function drawOne(model: Instance)
 		end
 	end
 	if ticker then
-		local text = if phase == "Countdown" then "FIGHTERS TAKE THEIR PLACES" elseif phase == "Results" then "MATCH OVER" else "FIGHT!"
+		local text = if phase == "Countdown" then "FIGHTERS TAKE THEIR PLACES" elseif phase == "Results" then (if tostring(attr("WinnerName") or "") ~= "" then "WINNER: " .. string.upper(tostring(attr("WinnerName"))) .. "!" else "MATCH OVER") else "FIGHT!"
 		for _, side in { "A", "B" } do
 			local at = (attr("AbilityAt" .. side) :: number?) or 0
 			local ability = attr("Ability" .. side)
