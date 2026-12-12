@@ -138,6 +138,9 @@ local function newProfile(): Types.PlayerData
 		Landmarks = {},
 		UnlockedBiomes = { jungle = true },
 		BiomeStats = {},
+		PredictionPoints = 0,
+		PredictionDaily = { Day = 0, Earned = 0 },
+		Cosmetics = { Owned = {} },
 		Stats = { Battles = 0, Wins = 0, WinStreak = 0, BestStreak = 0, HighestBiome = 0 },
 		NextSpecimenNumber = 1,
 		Settings = {},
@@ -200,6 +203,19 @@ function DataService.migrate(data: any): Types.PlayerData
 		version = 5
 	end
 
+	if version < 6 then
+		-- v6 (arena expansion): prediction points, daily cap tracker, cosmetics, prediction stats
+		data.PredictionPoints = 0
+		data.PredictionDaily = { Day = 0, Earned = 0 }
+		data.Cosmetics = { Owned = {} }
+		if type(data.Stats) == "table" then
+			data.Stats.PredCorrect = 0
+			data.Stats.PredStreak = 0
+			data.Stats.PredBestStreak = 0
+		end
+		version = 6
+	end
+
 	data.DataVersion = version
 
 	local defaults = newProfile() :: any
@@ -213,7 +229,7 @@ function DataService.migrate(data: any): Types.PlayerData
 	end
 	data.Stats.Battles = tonumber(data.Stats.Battles) or 0
 	data.Stats.Wins = tonumber(data.Stats.Wins) or 0
-	for _, key in { "WinStreak", "BestStreak", "HighestBiome" } do
+	for _, key in { "WinStreak", "BestStreak", "HighestBiome", "PredCorrect", "PredStreak", "PredBestStreak" } do
 		data.Stats[key] = math.max(0, math.floor(tonumber(data.Stats[key]) or 0))
 	end
 	data.LabLevel = math.clamp(math.floor(tonumber(data.LabLevel) or 1), 1, LabUpgrades.MaxLevel)
@@ -239,6 +255,25 @@ function DataService.migrate(data: any): Types.PlayerData
 	if type(data.BiomeStats) ~= "table" then
 		data.BiomeStats = {}
 	end
+	data.PredictionPoints = math.clamp(math.floor(tonumber(data.PredictionPoints) or 0), 0, 1000000)
+	if type(data.PredictionDaily) ~= "table" then
+		data.PredictionDaily = { Day = 0, Earned = 0 }
+	end
+	data.PredictionDaily.Day = math.floor(tonumber(data.PredictionDaily.Day) or 0)
+	data.PredictionDaily.Earned = math.max(0, math.floor(tonumber(data.PredictionDaily.Earned) or 0))
+	if type(data.Cosmetics) ~= "table" then
+		data.Cosmetics = { Owned = {} }
+	end
+	if type(data.Cosmetics.Owned) ~= "table" then
+		data.Cosmetics.Owned = {}
+	end
+	for id, v in data.Cosmetics.Owned do
+		if type(id) ~= "string" or v ~= true then
+			data.Cosmetics.Owned[id] = nil
+		end
+	end
+	if type(data.Cosmetics.Title) ~= "string" then data.Cosmetics.Title = nil end
+	if type(data.Cosmetics.NameColor) ~= "string" then data.Cosmetics.NameColor = nil end
 	for id, st in data.BiomeStats do
 		if type(id) ~= "string" or type(st) ~= "table" then
 			data.BiomeStats[id] = nil
@@ -541,6 +576,8 @@ function DataService:GetClientView(player: Player): Types.ClientView?
 		Discoveries = table.clone(profile.Discoveries),
 		Landmarks = table.clone(profile.Landmarks),
 		UnlockedBiomes = table.clone(profile.UnlockedBiomes),
+		PredictionPoints = profile.PredictionPoints,
+		Cosmetics = { Owned = table.clone(profile.Cosmetics.Owned), Title = profile.Cosmetics.Title, NameColor = profile.Cosmetics.NameColor },
 		Settings = table.clone(profile.Settings),
 	}
 end

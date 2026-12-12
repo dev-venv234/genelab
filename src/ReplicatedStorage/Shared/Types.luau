@@ -118,6 +118,9 @@ export type PlayerData = {
 	ActiveCreatureId: string?,
 	Discoveries: { [string]: boolean }, -- [mutationId] = true
 	UnlockedBiomes: { [string]: boolean }, -- [biomeId] = true (Config/Biomes.Transit)
+	PredictionPoints: number, -- Arena predictions: earned by being right, spent on cosmetics only (never bought or traded)
+	PredictionDaily: { Day: number, Earned: number },
+	Cosmetics: { Owned: { [string]: boolean }, Title: string?, NameColor: string? },
 	BiomeStats: { [string]: { Visits: number } },
 	Landmarks: { [string]: boolean }, -- [landmarkId] = true (Config/Biomes)
 	Stats: { Battles: number, Wins: number, WinStreak: number?, BestStreak: number?, HighestBiome: number? },
@@ -140,6 +143,8 @@ export type ClientView = {
 	Settings: PlayerSettings,
 	Landmarks: { [string]: boolean }?,
 	UnlockedBiomes: { [string]: boolean }?,
+	PredictionPoints: number?,
+	Cosmetics: { Owned: { [string]: boolean }, Title: string?, NameColor: string? }?,
 }
 
 return {}

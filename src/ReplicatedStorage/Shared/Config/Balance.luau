@@ -28,7 +28,7 @@ Balance.StarterGenes = {
 }
 
 Balance.Data = {
-	DataVersion = 5, -- bump when the save format changes, and add a step in DataService.migrate
+	DataVersion = 6, -- bump when the save format changes, and add a step in DataService.migrate
 	StoreName = "GeneLab_PlayerData",
 	KeyPrefix = "Player_",
 	AutosaveSeconds = 120,
@@ -409,6 +409,9 @@ Balance.RateLimits = {
 	SpectateJoin = { MaxCalls = 3, Window = 2 },
 	SpectateLeave = { MaxCalls = 3, Window = 2 },
 	SpectateEmote = { MaxCalls = 3, Window = 3 },
+	PredictionPick = { MaxCalls = 4, Window = 3 },
+	PredictionShopBuy = { MaxCalls = 3, Window = 3 },
+	PredictionShopEquip = { MaxCalls = 4, Window = 3 },
 }
 
 Balance.UI = {
@@ -443,6 +446,7 @@ Balance.HallOfFame = {
 		{ Key = "Streak", Title = "BEST WIN STREAK", Board = "Board_Streak", Stat = "BestStreak" },
 		{ Key = "Mutations", Title = "MUTATIONS DISCOVERED", Board = "Board_Mutations", Stat = "Discoveries" },
 		{ Key = "Biome", Title = "DEEPEST BIOME REACHED", Board = "Board_Biome", Stat = "HighestBiome" },
+		{ Key = "Predictors", Title = "TOP PREDICTORS", Board = "Board_Predictors", Stat = "PredCorrect" },
 	},
 	BiomeNames = { [0] = "—", [1] = "Jungle", [2] = "Tundra", [3] = "Volcanic", [4] = "Deep Ocean", [5] = "Toxic Wastes" },
 	StatueBoard = "Wins", -- top 3 of this board stand on the pedestals
@@ -512,6 +516,46 @@ Balance.Arena = {
 		FollowHeight = 9,
 		TerminalPrompt = { ActionText = "Watch Fights", ObjectText = "Arena Screens", Distance = 12 },
 	},
+}
+
+-- Arena Expansion, stage 3: PREDICTIONS. Read this before changing anything here.
+-- HARD RULES (Roblox policy; see the compliance notes in the arena plan):
+--   * Spectators never stake or lose anything. A wrong prediction costs nothing.
+--   * Prediction Points can NOT be bought, traded, gifted, or converted. No Robux product, pass, or boost may ever
+--     grant them or speed them up. (PredictionService has no MarketplaceService reference; keep it that way.)
+--   * They are spent ONLY on cosmetics (titles, nameplate colors, stand emotes). Never genes, creatures, Biomass,
+--     or anything that affects a battle.
+--   * Rewards are FIXED amounts. No odds, multipliers, jackpots, or random payouts. No casino wording in the UI.
+Balance.Predictions = {
+	Purchasable = false, -- documentation flag: points are earned only by predicting correctly
+	WindowSeconds = 15, -- the pick window before a fight's countdown (only when someone besides the fighters is online)
+	MinBystanders = 1, -- players other than the two fighters needed for a window to open
+	PointsPerCorrect = 10,
+	StreakBonus = { [3] = 5, [5] = 10, [10] = 25 }, -- extra points when a correct streak REACHES this length (fixed, not random)
+	DailyPointCap = 200, -- most points anyone can earn per UTC day, so it can't become a grind
+	MaxPoints = 5000, -- stock cap
+	Shop = {
+		Titles = {
+			{ Id = "t_rookie", Name = "Rookie Analyst", Cost = 30 },
+			{ Id = "t_sharp", Name = "Sharp Eye", Cost = 80 },
+			{ Id = "t_oracle", Name = "Arena Oracle", Cost = 200 },
+			{ Id = "t_seer", Name = "Gene Seer", Cost = 400 },
+		},
+		NameColors = {
+			{ Id = "c_cyan", Name = "Cyan", Color = Color3.fromRGB(90, 220, 255), Cost = 40 },
+			{ Id = "c_gold", Name = "Gold", Color = Color3.fromRGB(255, 205, 70), Cost = 90 },
+			{ Id = "c_lime", Name = "Lime", Color = Color3.fromRGB(150, 255, 90), Cost = 90 },
+			{ Id = "c_violet", Name = "Violet", Color = Color3.fromRGB(190, 130, 255), Cost = 150 },
+			{ Id = "c_rose", Name = "Rose", Color = Color3.fromRGB(255, 120, 170), Cost = 150 },
+		},
+		StandEmotes = {
+			{ Id = "clap", Text = "CLAP!", Color = Color3.fromRGB(255, 240, 160), Cost = 50 },
+			{ Id = "wow", Text = "WOW!", Color = Color3.fromRGB(150, 255, 230), Cost = 70 },
+			{ Id = "party", Text = "PARTY!", Color = Color3.fromRGB(255, 150, 230), Cost = 120 },
+		},
+	},
+	Nameplate = { MaxDistance = 70, TitleSize = 12, NameSize = 15, Height = 3.4 },
+	DisplayDelaySeconds = 0.25, -- how often the live vote split is refreshed for spectators
 }
 
 return Balance

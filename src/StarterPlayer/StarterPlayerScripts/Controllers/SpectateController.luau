@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared.Config.Balance)
 local RemoteNames = require(Shared.RemoteNames)
 local UIUtil = require(script.Parent:WaitForChild("UIUtil"))
+local DataController = require(script.Parent:WaitForChild("DataController"))
 
 local SpectateController = {}
 local localPlayer = Players.LocalPlayer
@@ -28,6 +29,7 @@ local bar: Frame
 local barTitle: TextLabel
 local camButtons: Frame
 local emoteButtons: { [string]: TextButton } = {}
+local emoteRow: Frame
 
 local panelOpen = false
 local matches: { any } = {}
@@ -215,6 +217,13 @@ end
 local function showEmote(name: string, id: string, pos: Vector3)
 	local def = (S.Emotes :: any)[id]
 	if not def then
+		for _, e in Balance.Predictions.Shop.StandEmotes do
+			if e.Id == id then
+				def = e
+			end
+		end
+	end
+	if not def then
 		return
 	end
 	local anchor = Instance.new("Part")
@@ -270,7 +279,7 @@ local function buildUi()
 	UIUtil.new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = listHolder })
 
 	-- the spectator bar
-	bar = UIUtil.new("Frame", { Name = "Bar", BackgroundColor3 = Color3.fromRGB(14, 18, 26), BackgroundTransparency = 0.15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(560, 112), Visible = false, Parent = gui }) :: Frame
+	bar = UIUtil.new("Frame", { Name = "Bar", BackgroundColor3 = Color3.fromRGB(14, 18, 26), BackgroundTransparency = 0.15, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(640, 112), Visible = false, Parent = gui }) :: Frame
 	UIUtil.corner(bar, 12)
 	UIUtil.new("UIStroke", { Color = Color3.fromRGB(70, 220, 255), Thickness = 1.5, Parent = bar })
 	barTitle = UIUtil.label({ Text = "", Font = Enum.Font.GothamBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -120, 0, 22), Parent = bar })
@@ -294,6 +303,7 @@ local function buildUi()
 		end)
 	end
 	local row = UIUtil.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 72), Size = UDim2.new(1, -28, 0, 32), Parent = bar }) :: Frame
+	emoteRow = row
 	UIUtil.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), Parent = row })
 	for _, id in S.EmoteOrder do
 		local def = (S.Emotes :: any)[id]
@@ -303,6 +313,21 @@ local function buildUi()
 			sendEmote(id)
 		end)
 		emoteButtons[id] = b
+	end
+end
+
+local function syncShopEmotes()
+	local d = DataController:Get()
+	local owned = (d and d.Cosmetics and d.Cosmetics.Owned) or {}
+	for _, e in Balance.Predictions.Shop.StandEmotes do
+		if owned[e.Id] and not emoteButtons[e.Id] then
+			local b = UIUtil.new("TextButton", { Text = e.Text, Font = Enum.Font.GothamBlack, TextSize = 16, TextColor3 = Color3.fromRGB(20, 20, 24), BackgroundColor3 = e.Color, Size = UDim2.fromOffset(96, 30), Parent = emoteRow }) :: TextButton
+			UIUtil.corner(b, 8)
+			b.Activated:Connect(function()
+				sendEmote(e.Id)
+			end)
+			emoteButtons[e.Id] = b
+		end
 	end
 end
 
@@ -349,6 +374,8 @@ function SpectateController:Start()
 	end
 	localPlayer:GetAttributeChangedSignal("SpectateMode"):Connect(sync)
 	sync()
+	DataController.Changed:Connect(syncShopEmotes)
+	syncShopEmotes()
 	RunService.Heartbeat:Connect(updateCamera)
 	-- while watching by camera, keep the match list fresh and stop if the fight is gone
 	task.spawn(function()

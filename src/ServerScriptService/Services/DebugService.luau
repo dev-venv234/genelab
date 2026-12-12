@@ -256,6 +256,22 @@ local commands: { [string]: (player: Player, args: { string }) -> string } = {
 		local ok, msg = BattleService:DebugStartBotMatch(tonumber(args[1]), tonumber(args[2]))
 		return msg
 	end,
+	predset = function(player, args)
+		-- /gl predset points 500 | streak 2 | daily 195   (Studio test helper; real players can't do this)
+		local profile = DataService:Get(player)
+		local what, n = tostring(args[1] or ""), math.floor(tonumber(args[2]) or 0)
+		if what == "points" then
+			profile.PredictionPoints = n
+		elseif what == "streak" then
+			profile.Stats.PredStreak = n
+		elseif what == "daily" then
+			profile.PredictionDaily = { Day = os.time() // 86400, Earned = n }
+		else
+			return "usage: predset points|streak|daily <number>"
+		end
+		DataService:Sync(player)
+		return string.format("points %d | streak %d | correct %d | daily earned %d", profile.PredictionPoints, profile.Stats.PredStreak or 0, profile.Stats.PredCorrect or 0, profile.PredictionDaily.Earned)
+	end,
 	queue = function(player)
 		BattleService:Enqueue(player)
 		return "Queued (a practice bot joins after a few seconds in Studio)."

@@ -18,6 +18,7 @@ local ORDER = {
 	"TransitService",
 	"HazardService",
 	"SpectateService",
+	"PredictionService",
 	"EventService",
 	"DebugService", -- REMOVE BEFORE LAUNCH
 }

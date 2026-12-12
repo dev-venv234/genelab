@@ -13,6 +13,7 @@ local Balance = require(Shared.Config.Balance)
 local RemoteNames = require(Shared.RemoteNames)
 local RemoteService = require(script.Parent.RemoteService)
 local BattleService = require(script.Parent.BattleService)
+local PredictionService = require(script.Parent.PredictionService)
 
 local SpectateService = {}
 
@@ -217,6 +218,17 @@ end
 
 local function emote(player: Player, id: any): (boolean, string)
 	local def = if type(id) == "string" then (A.Spectate.Emotes :: any)[id] else nil
+	if not def and type(id) == "string" then
+		-- an unlockable stand emote from the Prediction Shop: you must own it (checked here, on the server)
+		for _, e in Balance.Predictions.Shop.StandEmotes do
+			if e.Id == id then
+				if not PredictionService:OwnsEmote(player, id) then
+					return false, "Unlock that reaction in the Prediction Shop first."
+				end
+				def = e
+			end
+		end
+	end
 	if not def then
 		return false, "Unknown reaction."
 	end

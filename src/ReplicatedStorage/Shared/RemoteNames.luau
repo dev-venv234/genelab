@@ -21,6 +21,9 @@ return {
 		SpectateList = "SpectateList", -- client -> server: () -> (ok, { match info })
 		SpectateJoin = "SpectateJoin", -- client -> server: (matchId, "Stands" | "Remote") -> (ok, message)
 		SpectateLeave = "SpectateLeave", -- client -> server: () -> ok
+		PredictionPick = "PredictionPick", -- client -> server: (matchId, side 1|2) -> (ok, message)
+		PredictionShopBuy = "PredictionShopBuy", -- client -> server: (itemId) -> (ok, message)
+		PredictionShopEquip = "PredictionShopEquip", -- client -> server: (kind, itemId|nil) -> (ok, message)
 		SpectateEmote = "SpectateEmote", -- client -> server: (emoteId) -> (ok, message) -- client -> server: (settings table) -> ok
 	},
 	Events = {
@@ -38,6 +41,7 @@ return {
 		BattleState = "BattleState", -- server -> client: ({Phase, ...})
 		TransitSequence = "TransitSequence", -- server -> client: (biomeId, seconds) start the flash + loading screen
 		TransitDone = "TransitDone", -- server -> client: () end the loading screen
+		PredictionState = "PredictionState", -- server -> spectators: (state table) the window / live split / lock / result
 		SpectatorEmote = "SpectatorEmote", -- server -> all: (name, emoteId, position) a reaction pops up over the stands
 		BiomeUnlocked = "BiomeUnlocked", -- server -> all: (playerName, biomeName, color, how)
 		BattleResult = "BattleResult", -- server -> client: (results table)

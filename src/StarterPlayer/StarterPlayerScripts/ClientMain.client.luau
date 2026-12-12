@@ -26,6 +26,8 @@ local ORDER = {
 	"BiomeMapController",
 	"SpectateController",
 	"ArenaDisplayController",
+	"PredictionController",
+	"NameplateController",
 	"MusicController",
 	"FootstepController",
 	"EventController",

@@ -272,9 +272,54 @@ function M.BuildTerminals()
 		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = base
+		local shop = Instance.new("ProximityPrompt")
+		shop.Name = "ShopPrompt"
+		shop.ActionText = "Prediction Shop"
+		shop.ObjectText = "Cosmetics"
+		shop.KeyboardKeyCode = Enum.KeyCode.F
+		shop.GamepadKeyCode = Enum.KeyCode.ButtonY
+		shop.UIOffset = Vector2.new(0, 80)
+		shop.HoldDuration = 0
+		shop.MaxActivationDistance = 12
+		shop.RequiresLineOfSight = false
+		shop.Parent = base
 		CS:AddTag(base, "SpectateTerminal")
 	end
 	return #folder:GetChildren()
+end
+
+-- Hall of Fame: a fifth leaderboard wall, TOP PREDICTORS, on the free stretch of the north wall.
+function M.BuildPredictorsBoard()
+	local boards = workspace.Hall.HallOfFame.Boards
+	for _, n in { "Board_Predictors", "PredictorsTrim" } do
+		for _, c in boards:GetChildren() do
+			if c.Name == n then c:Destroy() end
+		end
+	end
+	local src = boards:FindFirstChild("Board_Mutations")
+	local W, X = 44, -241 -- fits between the room's west wall and the Mutations board
+	local board = src:Clone()
+	board.Name = "Board_Predictors"
+	for _, c in board:GetChildren() do c:Destroy() end -- the service builds the screen itself
+	board.Size = Vector3.new(W, src.Size.Y, src.Size.Z)
+	board.CFrame = src.CFrame + Vector3.new(X - src.Position.X, 0, 0)
+	board.Parent = boards
+	-- frame: copy the Mutations board's four trim pieces, re-fitted to the narrower board
+	for _, t in boards:GetChildren() do
+		if t.Name == "BoardTrim" and math.abs(t.Position.Z - src.Position.Z) < 1 and math.abs(t.Position.X - src.Position.X) < 27 then
+			local c = t:Clone()
+			c.Name = "PredictorsTrim"
+			local dx = t.Position.X - src.Position.X
+			if math.abs(dx) < 1 then
+				c.Size = Vector3.new(W + 1.5, c.Size.Y, c.Size.Z)
+				c.CFrame = t.CFrame + Vector3.new(X - src.Position.X, 0, 0)
+			else
+				c.CFrame = t.CFrame + Vector3.new(X - src.Position.X - dx + math.sign(dx) * (W / 2 + 0.75), 0, 0)
+			end
+			c.Parent = boards
+		end
+	end
+	return board
 end
 
 return M
