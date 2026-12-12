@@ -405,6 +405,10 @@ Balance.RateLimits = {
 	TradeCancel = { MaxCalls = 3, Window = 1 },
 	WildToggleControl = { MaxCalls = 4, Window = 1 },
 	UpdateSettings = { MaxCalls = 3, Window = 2 },
+	SpectateList = { MaxCalls = 3, Window = 2 },
+	SpectateJoin = { MaxCalls = 3, Window = 2 },
+	SpectateLeave = { MaxCalls = 3, Window = 2 },
+	SpectateEmote = { MaxCalls = 3, Window = 3 },
 }
 
 Balance.UI = {
@@ -481,6 +485,32 @@ Balance.Footsteps = {
 		Sand = "Dust", Basalt = "Dust", Slate = "Dust", Ground = "Dust", CrackedLava = "Dust", Limestone = "Dust", Mud = "Dust",
 		Concrete = "Hard", Pavement = "Hard", Asphalt = "Hard", Marble = "Hard", Granite = "Hard", Brick = "Hard", Cobblestone = "Hard",
 		Metal = "Metal", DiamondPlate = "Metal", CorrodedMetal = "Metal",
+	},
+}
+
+-- Arena Expansion: jumbotrons, spectating, emotes (predictions are added in the next stage).
+Balance.Arena = {
+	Display = {
+		UpdateHz = 5, -- how often the live match data is published for the screens
+		NearDistance = 330, -- clients only redraw the jumbotrons within this many studs of the stadium
+		AbilityBannerSeconds = 3,
+	},
+	Spectate = {
+		MaxRemote = 40, -- people watching by camera at once
+		EmoteCooldown = 1.5, -- seconds between emotes per spectator
+		EmoteSeconds = 3.5, -- how long an emote bubble floats above the stands
+		LeaveReturnSeat = true, -- stepping out of the stands puts you back at the Arena Gate
+		Emotes = {
+			cheer = { Text = "CHEER!", Color = Color3.fromRGB(255, 220, 90) },
+			gasp = { Text = "GASP!", Color = Color3.fromRGB(120, 210, 255) },
+			fire = { Text = "FIRE!", Color = Color3.fromRGB(255, 130, 60) },
+		},
+		EmoteOrder = { "cheer", "gasp", "fire" },
+		CameraHeight = 95, -- overview camera height above the floor
+		CameraBack = 75, -- overview camera distance toward the hall side
+		FollowBack = 17,
+		FollowHeight = 9,
+		TerminalPrompt = { ActionText = "Watch Fights", ObjectText = "Arena Screens", Distance = 12 },
 	},
 }
 

@@ -33,6 +33,8 @@ local EventService = require(script.Parent.EventService)
 local WildService = require(script.Parent.WildService)
 local TransitService = require(script.Parent.TransitService)
 local HazardService = require(script.Parent.HazardService)
+local CreatureService = require(script.Parent.CreatureService)
+local BattleService = require(script.Parent.BattleService)
 local Mutations = require(Shared.Config.Mutations)
 
 local DebugService = {}
@@ -231,6 +233,32 @@ local commands: { [string]: (player: Player, args: { string }) -> string } = {
 	cold = function(player, args)
 		HazardService:DebugSetMeter(player, tonumber(args[1]) or 0)
 		return "Hazard meter set to " .. tostring(tonumber(args[1]) or 0)
+	end,
+	mkcreature = function(player)
+		-- a ready-to-fight test specimen (claws + armor + speed), set active and spawned next to you
+		local profile = DataService:Get(player)
+		if not profile then
+			return "no profile"
+		end
+		local id = "dbgbeast" .. tostring(os.time())
+		local record = { Id = id, Name = "Debug Beast", Genes = { "claws", "armor", "speed" }, MutationId = nil, Wins = 0, Losses = 0 }
+		table.insert(profile.Creatures, record)
+		profile.ActiveCreatureId = id
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			CreatureService:Despawn(player)
+			CreatureService:Spawn(player, record, CFrame.new(root.Position + root.CFrame.LookVector * 8 - Vector3.new(0, 2.5, 0)))
+		end
+		DataService:Sync(player)
+		return "Debug Beast is ready."
+	end,
+	botmatch = function(_player, args)
+		local ok, msg = BattleService:DebugStartBotMatch(tonumber(args[1]), tonumber(args[2]))
+		return msg
+	end,
+	queue = function(player)
+		BattleService:Enqueue(player)
+		return "Queued (a practice bot joins after a few seconds in Studio)."
 	end,
 	weather = function(_player, args)
 		local want = if (args[1] or ""):lower() == "clear" then "Clear" else "Rain"

@@ -17,7 +17,11 @@ return {
 		TradeConfirm = "TradeConfirm", -- client -> server: (confirm) on the final summary screen -> (ok, message)
 		TradeCancel = "TradeCancel", -- client -> server: () -> ok
 		WildToggleControl = "WildToggleControl", -- client -> server: () -> (ok, controllingCreature)
-		UpdateSettings = "UpdateSettings", -- client -> server: (settings table) -> ok
+		UpdateSettings = "UpdateSettings",
+		SpectateList = "SpectateList", -- client -> server: () -> (ok, { match info })
+		SpectateJoin = "SpectateJoin", -- client -> server: (matchId, "Stands" | "Remote") -> (ok, message)
+		SpectateLeave = "SpectateLeave", -- client -> server: () -> ok
+		SpectateEmote = "SpectateEmote", -- client -> server: (emoteId) -> (ok, message) -- client -> server: (settings table) -> ok
 	},
 	Events = {
 		PlayerDataChanged = "PlayerDataChanged", -- server -> client: (ClientView)
@@ -34,6 +38,7 @@ return {
 		BattleState = "BattleState", -- server -> client: ({Phase, ...})
 		TransitSequence = "TransitSequence", -- server -> client: (biomeId, seconds) start the flash + loading screen
 		TransitDone = "TransitDone", -- server -> client: () end the loading screen
+		SpectatorEmote = "SpectatorEmote", -- server -> all: (name, emoteId, position) a reaction pops up over the stands
 		BiomeUnlocked = "BiomeUnlocked", -- server -> all: (playerName, biomeName, color, how)
 		BattleResult = "BattleResult", -- server -> client: (results table)
 	},

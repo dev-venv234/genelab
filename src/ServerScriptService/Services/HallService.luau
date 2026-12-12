@@ -349,7 +349,7 @@ function HallService:Start()
 						match.Text = "Waiting for challengers..."
 						info.Text = "Queue at any Battle Terminal"
 					else
-						match.Text = live[1].Title
+						match.Text = "FEATURED: " .. live[1].Title
 						info.Text = if #live > 1 then string.format("+%d more fights in progress", #live - 1) else (if live[1].Phase == "Countdown" then "Starting..." else "FIGHT!")
 					end
 				end

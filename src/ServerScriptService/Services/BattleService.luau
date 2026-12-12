@@ -98,6 +98,8 @@ type Fighter = {
 	LastValidPos: Vector3,
 	LastCheckAt: number,
 	LastStatus: string,
+	LastAbilityName: string?,
+	LastAbilityAt: number?,
 	LastInvisible: boolean,
 	Summary: Summary,
 	Opponent: any, -- Fighter
@@ -139,6 +141,15 @@ local returnedEvent = Instance.new("BindableEvent")
 BattleService.PlayerReturned = returnedEvent.Event -- (player) back in the hall after a battle
 local queuedEvent = Instance.new("BindableEvent")
 BattleService.PlayerQueued = queuedEvent.Event -- (player) joined the battle queue
+-- Spectating / predictions listen to these (arena matches only):
+local matchStartedEvent = Instance.new("BindableEvent")
+BattleService.MatchStarted = matchStartedEvent.Event -- (snapshot) a match was made; fighters are on their balconies
+local matchFightEvent = Instance.new("BindableEvent")
+BattleService.MatchFightBegan = matchFightEvent.Event -- (snapshot) the countdown is over, the fight is on
+local matchEndedEvent = Instance.new("BindableEvent")
+BattleService.MatchEnded = matchEndedEvent.Event -- (snapshot, winnerIndex, reason) the server decided the winner
+-- Optional: returns extra seconds to wait before the countdown (the prediction window). Set by PredictionService.
+BattleService.PreFightDelay = nil :: ((snapshot: any) -> number)?
 
 ------------------------------------------------------------------------
 -- Helpers
@@ -326,17 +337,70 @@ function BattleService:IsBusy(player: Player): boolean
 end
 
 -- For the hall's live screens: "NameA vs NameB" for every arena match in progress.
-function BattleService:GetLiveMatches(): { { Title: string, Phase: string } }
+function BattleService:GetLiveMatches(): { { Title: string, Phase: string, Tier: number } }
 	local out = {}
 	for _, match in matches do
 		if match.Kind == "Arena" then
 			local a, b = match.Fighters[1], match.Fighters[2]
+			local tier = 0
+			for _, f in match.Fighters do
+				tier = math.max(tier, StatCalc.PowerTier(f.Creature.Stats))
+			end
 			table.insert(out, {
 				Title = string.format("%s  vs  %s", tostring(a and a.Name or "?"), tostring(b and b.Name or "?")),
 				Phase = match.Phase,
+				Tier = tier,
 			})
 		end
 	end
+	table.sort(out, function(x, y)
+		return x.Tier > y.Tier -- the featured fight (highest power tier) comes first
+	end)
+	return out
+end
+
+-- A read-only picture of an arena match for jumbotrons, spectators and predictions.
+local function snapshot(match: Match): { [string]: any }
+	local fighters = {}
+	for i, f in match.Fighters do
+		local profile = if f.Player then DataService:Get(f.Player) else nil
+		local hum = f.Creature.Humanoid
+		fighters[i] = {
+			Name = f.Name,
+			UserId = if f.Player then f.Player.UserId else 0,
+			IsBot = f.IsBot,
+			CreatureName = f.Creature.Record.Name,
+			Hp = math.max(0, hum.Health),
+			MaxHp = hum.MaxHealth,
+			Tier = StatCalc.PowerTier(f.Creature.Stats),
+			Streak = if profile then (profile.Stats.WinStreak or 0) else 0,
+			LabLevel = if profile then profile.LabLevel else 1,
+			LastAbility = f.LastAbilityName,
+			LastAbilityAt = if f.LastAbilityAt then toServerTime(f.LastAbilityAt) else nil,
+			Model = f.Creature.Model,
+		}
+	end
+	return {
+		Id = match.Id,
+		Slot = match.Slot,
+		Origin = match.Origin,
+		InStadium = not match.OwnsArena,
+		Phase = match.Phase,
+		EndsAt = if match.Phase == "Fight" and match.EndsAt < math.huge then toServerTime(match.EndsAt) else nil,
+		Fighters = fighters,
+	}
+end
+
+function BattleService:GetSpectateData(): { { [string]: any } }
+	local out = {}
+	for _, match in matches do
+		if match.Kind == "Arena" and (match.Phase == "Countdown" or match.Phase == "Fight" or match.Phase == "Results") then
+			table.insert(out, snapshot(match))
+		end
+	end
+	table.sort(out, function(a, b)
+		return a.Id < b.Id
+	end)
 	return out
 end
 
@@ -604,7 +668,15 @@ local function startMatch(playerA: Player, playerB: Player?)
 		end
 	end
 
-	local countdownEndsAt = toServerTime(now() + Balance.Battle.CountdownSeconds)
+	local extraDelay = 0
+	if BattleService.PreFightDelay then
+		local ok, v = pcall(BattleService.PreFightDelay :: any, snapshot(match))
+		if ok and type(v) == "number" then
+			extraDelay = math.clamp(v, 0, 60)
+		end
+	end
+	matchStartedEvent:Fire(snapshot(match))
+	local countdownEndsAt = toServerTime(now() + extraDelay + Balance.Battle.CountdownSeconds)
 	for _, f in match.Fighters do
 		if f.Player then
 			sendQueueState(f.Player, nil)
@@ -614,9 +686,68 @@ local function startMatch(playerA: Player, playerB: Player?)
 	print(string.format("[BattleService] Match %d: %s vs %s (tiers %d vs %d)", match.Id, fighterA.Name, fighterB.Name,
 		StatCalc.PowerTier(fighterA.Creature.Stats), StatCalc.PowerTier(fighterB.Creature.Stats)))
 
-	task.delay(Balance.Battle.CountdownSeconds, function()
+	task.delay(extraDelay + Balance.Battle.CountdownSeconds, function()
 		beginFight(match)
 	end)
+end
+
+-- DEBUG/test (Studio only): a match between two practice bots, so spectating and predictions can be
+-- tested without a second player. Same flow as a real match, minus the balconies and teleports.
+function BattleService:DebugStartBotMatch(tierA: number?, tierB: number?): (boolean, string)
+	if not botAllowed() then
+		return false, "Practice bots only run inside Roblox Studio."
+	end
+	local slot = 1
+	while usedSlots[slot] do
+		slot += 1
+	end
+	nextMatchId += 1
+	local stadium = if slot == 1 then stadiumArena() else nil
+	local origin = if stadium
+		then stadium:GetPivot().Position
+		else Balance.Battle.ArenaOrigin + Vector3.new((slot - 1) * Balance.Battle.ArenaSpacing, 0, 0)
+	local offset = Balance.Battle.SpawnOffset
+	local spawnA = CFrame.lookAt(origin + Vector3.new(0, 0, -offset), origin)
+	local spawnB = CFrame.lookAt(origin + Vector3.new(0, 0, offset), origin)
+	local function bot(name: string, tier: number, at: CFrame): Creature
+		return CreatureService:SpawnBot({ Id = HttpService:GenerateGUID(false), Name = name, Genes = botRecipe(tier), MutationId = nil, Wins = 0, Losses = 0 }, at)
+	end
+	local cA = bot("Alpha Beast", tierA or 2, spawnA)
+	local cB = bot("Beta Beast", tierB or 3, spawnB)
+	usedSlots[slot] = true
+	local arena: Model
+	if stadium then
+		arena = stadium
+	else
+		arena = (ServerStorage:WaitForChild("Templates"):WaitForChild("Arena") :: Model):Clone()
+		arena.Name = "Arena_" .. nextMatchId
+		arena:PivotTo(CFrame.new(origin))
+		arena.Parent = arenasFolder
+	end
+	local fA = makeFighter(nil, cA, "Alpha Bot")
+	local fB = makeFighter(nil, cB, "Beta Bot")
+	fA.Opponent = fB
+	fB.Opponent = fA
+	local match: Match = {
+		Id = nextMatchId, Slot = slot, Arena = arena, Origin = origin, Fighters = { fA, fB },
+		Phase = "Countdown", EndsAt = 0, OwnsArena = stadium == nil, Kind = "Arena", OnEnd = nil,
+	}
+	matches[match.Id] = match
+	for _, f in match.Fighters do
+		f.Creature.Root.Anchored = true
+	end
+	local extraDelay = 0
+	if BattleService.PreFightDelay then
+		local ok, v = pcall(BattleService.PreFightDelay :: any, snapshot(match))
+		if ok and type(v) == "number" then
+			extraDelay = math.clamp(v, 0, 60)
+		end
+	end
+	matchStartedEvent:Fire(snapshot(match))
+	task.delay(extraDelay + Balance.Battle.CountdownSeconds, function()
+		beginFight(match)
+	end)
+	return true, string.format("Bot match %d started in slot %d", match.Id, slot)
 end
 
 beginFight = function(match: Match)
@@ -625,6 +756,9 @@ beginFight = function(match: Match)
 	end
 	match.Phase = "Fight"
 	match.EndsAt = now() + Balance.Battle.MatchSeconds
+	if match.Kind == "Arena" then
+		matchFightEvent:Fire(snapshot(match))
+	end
 	for _, f in match.Fighters do
 		local root = f.Creature.Root
 		if root.Parent then
@@ -773,6 +907,7 @@ local function endMatch(match: Match, winner: Fighter, reason: string)
 	end
 	match.Phase = "Results"
 	local loser: Fighter = winner.Opponent
+	matchEndedEvent:Fire(snapshot(match), table.find(match.Fighters, winner) or 1, reason)
 
 	-- Freeze both creatures, take control back, clear battle visuals.
 	for _, f in match.Fighters do
@@ -1281,6 +1416,8 @@ local function activate(match: Match, f: Fighter, s: Types.AbilitySlot): (boolea
 	f.ReadyAt[s.Slot] = t + s.Cooldown
 	setReadyAttr(f, "Ability" .. s.Slot, f.ReadyAt[s.Slot])
 	f.Summary.AbilitiesUsed[a.Name] = (f.Summary.AbilitiesUsed[a.Name] or 0) + 1
+	f.LastAbilityName = a.Name
+	f.LastAbilityAt = t
 	handler(match, f, a, t)
 	return true, a.Name, toServerTime(f.ReadyAt[s.Slot])
 end

@@ -235,4 +235,46 @@ function M.Build()
 	return string.format("colosseum parts %d, spectator seats %d", total, seats)
 end
 
+-- Spectate terminals: one by the Arena Gate in the hall, one in the Community Plaza.
+-- Pressing the prompt opens the fight list (client: SpectateController).
+M.TerminalSpots = {
+	{ Name = "Hall", Pos = Vector3.new(-108, 0.1, -78), Face = Vector3.new(1, 0, 0) },
+	{ Name = "Plaza", Pos = Vector3.new(79, 0.1, 478), Face = Vector3.new(-1, 0, 0) },
+}
+
+function M.BuildTerminals()
+	local stadium = workspace.Hall.Stadium
+	local old = stadium:FindFirstChild("SpectateTerminals")
+	if old then old:Destroy() end
+	local folder = Instance.new("Folder"); folder.Name = "SpectateTerminals"; folder.Parent = stadium
+	for _, spot in M.TerminalSpots do
+		local cf = CFrame.lookAt(spot.Pos, spot.Pos + spot.Face)
+		local m = Instance.new("Model"); m.Name = "SpectateTerminal_" .. spot.Name; m.Parent = folder
+		local base = P(m, "Base", Vector3.new(5, 3.4, 3), cf * CFrame.new(0, 1.7, 0), STEEL, Enum.Material.Metal, { CanCollide = true })
+		P(m, "BaseGlow", Vector3.new(5.2, 0.3, 3.2), cf * CFrame.new(0, 3.5, 0), CYAN, Enum.Material.Neon)
+		local screen = P(m, "Screen", Vector3.new(5, 3, 0.4), cf * CFrame.new(0, 5.2, -0.4) * CFrame.Angles(math.rad(-15), 0, 0), Color3.fromRGB(8, 12, 20), Enum.Material.SmoothPlastic)
+		P(m, "Frame", Vector3.new(5.4, 3.4, 0.3), cf * CFrame.new(0, 5.2, -0.2) * CFrame.Angles(math.rad(-15), 0, 0), STEEL2, Enum.Material.Metal)
+		local g = Instance.new("SurfaceGui"); g.Face = Enum.NormalId.Front; g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize; g.CanvasSize = Vector2.new(600, 360); g.LightInfluence = 0; g.Parent = screen
+		local function lbl(y, h, txt, size, color)
+			local t = Instance.new("TextLabel"); t.BackgroundTransparency = 1; t.Position = UDim2.fromOffset(0, y); t.Size = UDim2.new(1, 0, 0, h)
+			t.Font = Enum.Font.GothamBlack; t.TextSize = size; t.TextColor3 = color; t.Text = txt; t.Parent = g
+		end
+		lbl(30, 90, "ARENA SCREENS", 64, CYAN)
+		lbl(130, 70, "WATCH LIVE FIGHTS", 40, Color3.new(1, 1, 1))
+		lbl(220, 90, "SIT IN THE STANDS\nOR WATCH BY CAMERA", 30, Color3.fromRGB(190, 255, 170))
+		local light = Instance.new("PointLight"); light.Color = CYAN; light.Range = 22; light.Brightness = 1.2; light.Parent = screen
+		CS:AddTag(light, "LightDecor")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "SpectatePrompt"
+		prompt.ActionText = "Watch Fights"
+		prompt.ObjectText = "Arena Screens"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 12
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = base
+		CS:AddTag(base, "SpectateTerminal")
+	end
+	return #folder:GetChildren()
+end
+
 return M
