@@ -510,7 +510,7 @@ Balance.Arena = {
 			fire = { Text = "FIRE!", Color = Color3.fromRGB(255, 130, 60) },
 		},
 		EmoteOrder = { "cheer", "gasp", "fire" },
-		CameraHeight = 95, -- overview camera height above the floor
+		CameraHeight = 62, -- overview camera height above the floor
 		CameraBack = 75, -- overview camera distance toward the hall side
 		FollowBack = 17,
 		FollowHeight = 9,
