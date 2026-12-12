@@ -153,7 +153,7 @@ local function pullOutId(player: Player, info: any): (() -> ())?
 		l.TextScaled = true
 		l.Parent = parent
 	end
-	text("Z  ZETA LABS", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.22), Color3.fromRGB(12, 22, 42), Enum.Font.GothamBlack, band)
+	text("\u{03B6}  ZETA LABS", UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.22), Color3.fromRGB(12, 22, 42), Enum.Font.ArialBold, band)
 	text(string.upper(info.Name), UDim2.fromScale(0.06, 0.38), UDim2.fromScale(0.88, 0.22), Color3.new(1, 1, 1), Enum.Font.GothamBold, bg)
 	text("LEVEL " .. info.Level .. "  " .. info.Clearance, UDim2.fromScale(0.06, 0.64), UDim2.fromScale(0.88, 0.15), Color3.fromRGB(70, 225, 255), Enum.Font.GothamMedium, bg)
 	text(info.Number, UDim2.fromScale(0.06, 0.82), UDim2.fromScale(0.5, 0.12), Color3.fromRGB(190, 205, 225), Enum.Font.Code, bg)

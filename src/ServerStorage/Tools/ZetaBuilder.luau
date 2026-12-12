@@ -44,16 +44,24 @@ function ZetaBuilder.Logo(parent: Instance, base: CFrame, diameter: number, colo
 		local len = r * 1.0
 		part(model, "Hex", Vector3.new(len, thick, thick), base * CFrame.new(mid) * CFrame.Angles(0, 0, ang + math.pi / 2), c, Enum.Material.Neon)
 	end
-	-- Z: top bar, bottom bar, diagonal
-	local zw = diameter * 0.46
-	local zh = diameter * 0.46
-	local bar = diameter * 0.085
-	part(model, "ZTop", Vector3.new(zw, bar, thick), base * CFrame.new(0, zh / 2 - bar / 2, 0), c, Enum.Material.Neon)
-	part(model, "ZBottom", Vector3.new(zw, bar, thick), base * CFrame.new(0, -zh / 2 + bar / 2, 0), c, Enum.Material.Neon)
-	local dlen = math.sqrt((zw - bar) ^ 2 + (zh - bar) ^ 2)
-	local slope = math.atan2(zh - bar, -(zw - bar)) -- rises to the right (like "/")
-	part(model, "ZDiag", Vector3.new(dlen, bar, thick), base * CFrame.Angles(0, 0, math.atan2(zh - bar, zw - bar)), c, Enum.Material.Neon)
-	_ = slope
+	-- lowercase Greek zeta (ζ), drawn as a polyline of glowing bars with round joints
+	local sc = diameter * 0.6
+	local pts = {
+		Vector2.new(0.30, 0.50), Vector2.new(-0.18, 0.50), Vector2.new(-0.30, 0.34), Vector2.new(-0.12, 0.12),
+		Vector2.new(-0.30, -0.08), Vector2.new(-0.30, -0.30), Vector2.new(-0.10, -0.46), Vector2.new(0.12, -0.46), Vector2.new(0.26, -0.62),
+	}
+	local bar = diameter * 0.065
+	local lift = diameter * 0.04
+	for i = 1, #pts do
+		local p = pts[i] * sc
+		part(model, "ZetaJoint", Vector3.new(thick, bar, bar), base * CFrame.new(p.X, p.Y + lift, 0) * CFrame.Angles(0, math.pi / 2, 0), c, Enum.Material.Neon, { Shape = Enum.PartType.Cylinder })
+		if i < #pts then
+			local q = pts[i + 1] * sc
+			local d = q - p
+			local mid = (p + q) / 2
+			part(model, "ZetaStroke", Vector3.new(d.Magnitude, bar, thick), base * CFrame.new(mid.X, mid.Y + lift, 0) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), c, Enum.Material.Neon)
+		end
+	end
 	-- dark backing plate so it reads against any wall
 	part(model, "Backing", Vector3.new(diameter * 0.96, diameter * 0.96, thick * 0.4), base * CFrame.new(0, 0, -thick * 0.9), NAVY, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
 	model.Parent = parent
@@ -102,19 +110,14 @@ function ZetaBuilder.Branding()
 	local lbl = gui.TextLabel
 	lbl.Text = "ZETA LABS"
 	lbl.AnchorPoint = Vector2.new(0.5, 0.5)
-	lbl.Position = UDim2.fromScale(0.5, 0.84)
-	lbl.Size = UDim2.fromScale(0.9, 0.24)
-	local sub = lbl:Clone()
-	sub.Name = "Subtitle"
-	sub.Text = "GENETIC RESEARCH DIVISION  \u{00B7}  SECTOR 7"
-	sub.Position = UDim2.fromScale(0.5, 0.955)
-	sub.Size = UDim2.fromScale(0.7, 0.07)
-	sub.Font = Enum.Font.GothamMedium
-	sub.TextColor3 = CYAN
-	sub.Parent = gui
-	local old = ent:FindFirstChild("ZetaLogo")
-	if old then
-		old:Destroy()
+	lbl.Position = UDim2.fromScale(0.5, 0.80)
+	lbl.Size = UDim2.fromScale(0.8, 0.2)
+	for _, n in { "ZetaLogo", "ZetaLogoSmall" } do
+		for _, o in ent:GetChildren() do
+			if o.Name == n then
+				o:Destroy()
+			end
+		end
 	end
 	-- viewers stand at lower z and look toward +z, so "right" on screen is -X
 	local base = CFrame.new(wall.Position.X, wall.Position.Y + 6.5, wall.Position.Z - wall.Size.Z / 2 - 0.3) * CFrame.Angles(0, math.pi, 0)
@@ -217,8 +220,8 @@ function ZetaBuilder.Guard()
 	local pz = Instance.new("TextLabel")
 	pz.Size = UDim2.fromScale(1, 1)
 	pz.BackgroundTransparency = 1
-	pz.Text = "Z"
-	pz.Font = Enum.Font.GothamBlack
+	pz.Text = "\u{03B6}"
+	pz.Font = Enum.Font.ArialBold
 	pz.TextScaled = true
 	pz.TextColor3 = NAVY
 	pz.Parent = pg

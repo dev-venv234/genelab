@@ -70,7 +70,7 @@ local function buildCard(info: any): (Frame, TextLabel, Frame)
 	local rc = Instance.new("UICorner")
 	rc.CornerRadius = UDim.new(0.3, 0)
 	rc.Parent = ring
-	label(ring, "Z", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), Enum.Font.GothamBlack, CYAN, Enum.TextXAlignment.Center)
+	label(ring, "\u{03B6}", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), Enum.Font.ArialBold, CYAN, Enum.TextXAlignment.Center)
 	label(band, Zeta.Company, UDim2.fromOffset(180, 24), UDim2.fromOffset(54, 5), Enum.Font.GothamBlack, Color3.new(1, 1, 1))
 	label(band, "STAFF IDENTIFICATION", UDim2.fromOffset(180, 12), UDim2.fromOffset(54, 28), Enum.Font.GothamMedium, CYAN)
 	label(band, if info.First then "NEW ID ISSUED" else "ACTIVE", UDim2.fromOffset(110, 16), UDim2.new(1, -122, 0, 15), Enum.Font.GothamBold, if info.First then Color3.fromRGB(255, 210, 90) else Color3.fromRGB(120, 230, 160), Enum.TextXAlignment.Right)
