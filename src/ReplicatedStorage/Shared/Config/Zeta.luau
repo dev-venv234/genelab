@@ -1,0 +1,42 @@
+--!strict
+-- ZETA LABS: company name, staff ID badge and the security checkpoint guard. All numbers live here.
+local Zeta = {}
+
+Zeta.Company = "ZETA LABS"
+Zeta.Division = "GENETIC RESEARCH DIVISION"
+
+Zeta.Checkpoint = {
+	ScanRadius = 24, -- studs from the guard before he asks to see your ID
+	PollSeconds = 0.4,
+	TurnSeconds = 0.5,
+	BeamSeconds = 1.6, -- how long the scanner beam stays on
+	SpeechSeconds = 5,
+	AskLine = "Hold it right there. Show me your ZETA LABS ID.",
+	IssueLine = "No ID on file. Here, take a new one. Keep it safe.",
+	GrantedLine = "ID verified. Welcome to ZETA LABS, %s.", -- %s = display name
+}
+
+-- Clearance by Lab Level (first entry whose MinLevel is reached wins, checked from the top).
+Zeta.Clearances = {
+	{ MinLevel = 8, Name = "DIRECTOR", Color = Color3.fromRGB(255, 210, 90) },
+	{ MinLevel = 6, Name = "SENIOR SCIENTIST", Color = Color3.fromRGB(255, 150, 90) },
+	{ MinLevel = 4, Name = "RESEARCHER", Color = Color3.fromRGB(120, 230, 160) },
+	{ MinLevel = 2, Name = "TECHNICIAN", Color = Color3.fromRGB(110, 200, 255) },
+	{ MinLevel = 1, Name = "TRAINEE", Color = Color3.fromRGB(200, 210, 225) },
+}
+
+-- Strength rating shown on the badge: purely a display of how far the player has come.
+Zeta.Strength = { PerLabLevel = 100, PerWin = 10, PerCreature = 15, PerGene = 2 }
+
+Zeta.Card = { ShowSeconds = 7, FirstShowSeconds = 9 }
+
+function Zeta.ClearanceFor(level: number): { Name: string, Color: Color3 }
+	for _, c in Zeta.Clearances do
+		if level >= c.MinLevel then
+			return c
+		end
+	end
+	return Zeta.Clearances[#Zeta.Clearances]
+end
+
+return Zeta

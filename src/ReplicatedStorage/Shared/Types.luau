@@ -126,6 +126,7 @@ export type PlayerData = {
 	Stats: { Battles: number, Wins: number, WinStreak: number?, BestStreak: number?, HighestBiome: number? },
 	NextSpecimenNumber: number,
 	Settings: PlayerSettings,
+	Badge: { Number: string, IssuedAt: number }, -- ZETA LABS staff ID (issued at the security checkpoint on a player's first visit)
 }
 
 -- What the client receives about its own player (never other players).

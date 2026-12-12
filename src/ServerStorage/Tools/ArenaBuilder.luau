@@ -194,7 +194,7 @@ function M.Build()
 			local fill = Instance.new("Frame"); fill.Name = name; fill.BackgroundColor3 = color; fill.BorderSizePixel = 0; fill.Size = UDim2.fromScale(1, 1); fill.Parent = back
 			return fill
 		end
-		label("Title", "GENE LAB ARENA", UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 80), 76, CYAN)
+		label("Title", "ZETA LABS ARENA", UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 80), 76, CYAN)
 		label("NameA", "—", UDim2.fromOffset(40, 140), UDim2.fromOffset(560, 70), 56, Color3.fromRGB(255, 110, 100), Enum.TextXAlignment.Left)
 		label("NameB", "—", UDim2.fromOffset(760, 140), UDim2.fromOffset(560, 70), 56, Color3.fromRGB(110, 160, 255), Enum.TextXAlignment.Right)
 		label("Versus", "VS", UDim2.fromOffset(600, 150), UDim2.fromOffset(160, 70), 52, Color3.new(1, 1, 1))

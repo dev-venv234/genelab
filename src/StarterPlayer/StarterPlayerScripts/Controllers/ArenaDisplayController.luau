@@ -70,7 +70,7 @@ local function drawOne(model: Instance)
 	local title = lbl("Title")
 	if title then
 		local variant = attr("Variant")
-		title.Text = if type(variant) == "string" and variant ~= "" then "GENE LAB ARENA  \u{00B7}  " .. string.upper(variant) else "GENE LAB ARENA"
+		title.Text = if type(variant) == "string" and variant ~= "" then "ZETA LABS ARENA  \u{00B7}  " .. string.upper(variant) else "ZETA LABS ARENA"
 	end
 	local phase = attr("Phase")
 	if timer then

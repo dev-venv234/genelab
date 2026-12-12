@@ -28,7 +28,7 @@ Balance.StarterGenes = {
 }
 
 Balance.Data = {
-	DataVersion = 6, -- bump when the save format changes, and add a step in DataService.migrate
+	DataVersion = 7, -- bump when the save format changes, and add a step in DataService.migrate
 	StoreName = "GeneLab_PlayerData",
 	KeyPrefix = "Player_",
 	AutosaveSeconds = 120,

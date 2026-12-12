@@ -41,6 +41,7 @@ return {
 		BattleState = "BattleState", -- server -> client: ({Phase, ...})
 		TransitSequence = "TransitSequence", -- server -> client: (biomeId, seconds) start the flash + loading screen
 		TransitDone = "TransitDone", -- server -> client: () end the loading screen
+		IdScan = "IdScan", -- server -> client: the guard scans your ZETA LABS ID (badge info)
 		PredictionState = "PredictionState", -- server -> spectators: (state table) the window / live split / lock / result
 		SpectatorEmote = "SpectatorEmote", -- server -> all: (name, emoteId, position) a reaction pops up over the stands
 		BiomeUnlocked = "BiomeUnlocked", -- server -> all: (playerName, biomeName, color, how)

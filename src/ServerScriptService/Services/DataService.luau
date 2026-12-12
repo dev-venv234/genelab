@@ -144,6 +144,7 @@ local function newProfile(): Types.PlayerData
 		Stats = { Battles = 0, Wins = 0, WinStreak = 0, BestStreak = 0, HighestBiome = 0 },
 		NextSpecimenNumber = 1,
 		Settings = {},
+		Badge = { Number = "", IssuedAt = 0 },
 	}
 end
 
@@ -216,6 +217,12 @@ function DataService.migrate(data: any): Types.PlayerData
 		version = 6
 	end
 
+	if version < 7 then
+		-- v7 (ZETA LABS): staff ID badge, issued by the security guard on the player's first visit
+		data.Badge = { Number = "", IssuedAt = 0 }
+		version = 7
+	end
+
 	data.DataVersion = version
 
 	local defaults = newProfile() :: any
@@ -255,6 +262,11 @@ function DataService.migrate(data: any): Types.PlayerData
 	if type(data.BiomeStats) ~= "table" then
 		data.BiomeStats = {}
 	end
+	if type(data.Badge) ~= "table" then
+		data.Badge = { Number = "", IssuedAt = 0 }
+	end
+	data.Badge.Number = if type(data.Badge.Number) == "string" then data.Badge.Number:sub(1, 12) else ""
+	data.Badge.IssuedAt = math.max(0, math.floor(tonumber(data.Badge.IssuedAt) or 0))
 	data.PredictionPoints = math.clamp(math.floor(tonumber(data.PredictionPoints) or 0), 0, 1000000)
 	if type(data.PredictionDaily) ~= "table" then
 		data.PredictionDaily = { Day = 0, Earned = 0 }

@@ -104,7 +104,7 @@ function M.Build()
 
 	-- 3. welcome ticker above the logo wall + side info screens
 	local ticker = P(root, "WelcomeTicker", Vector3.new(130, 7, 1), CFrame.new(0, 94, Z - 0.6), Color3.fromRGB(10, 14, 22), Enum.Material.Metal)
-	text(ticker, Enum.NormalId.Front, "WELCOME TO GENE LAB   ·   SPLICE   ·   BATTLE   ·   TRADE   ·   EXPLORE FIVE BIOMES", 40, CYAN, Vector2.new(2600, 200))
+	text(ticker, Enum.NormalId.Front, "WELCOME TO ZETA LABS   ·   SPLICE   ·   BATTLE   ·   TRADE   ·   EXPLORE FIVE BIOMES", 40, CYAN, Vector2.new(2600, 200))
 	ticker.Name = "WelcomeTicker"
 	P(root, "TickerGlow", Vector3.new(130, 0.4, 0.4), CFrame.new(0, 90.2, Z - 1), CYAN, Enum.Material.Neon)
 	P(root, "TickerGlow", Vector3.new(130, 0.4, 0.4), CFrame.new(0, 97.8, Z - 1), CYAN, Enum.Material.Neon)
