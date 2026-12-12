@@ -37,6 +37,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local BattleService = require(script.Parent.BattleService)
 local ArenaVariantService = require(script.Parent.ArenaVariantService)
 local CheckpointService = require(script.Parent.CheckpointService)
+local ScooterService = require(script.Parent.ScooterService)
 local Mutations = require(Shared.Config.Mutations)
 
 local DebugService = {}
@@ -273,6 +274,12 @@ local commands: { [string]: (player: Player, args: { string }) -> string } = {
 		end
 		DataService:Sync(player)
 		return string.format("points %d | streak %d | correct %d | daily earned %d", profile.PredictionPoints, profile.Stats.PredStreak or 0, profile.Stats.PredCorrect or 0, profile.PredictionDaily.Earned)
+	end,
+	scooter = function(player, args)
+		if args[1] == "why" then
+			return ScooterService:DebugReason(player)
+		end
+		return ScooterService:DebugToggle(player)
 	end,
 	idscan = function(player, args)
 		-- /gl idscan [wipe] : the guard scans you again; 'wipe' removes your badge first so he issues a new one

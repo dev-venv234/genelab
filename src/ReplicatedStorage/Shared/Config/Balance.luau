@@ -410,6 +410,7 @@ Balance.RateLimits = {
 	SpectateLeave = { MaxCalls = 3, Window = 2 },
 	SpectateEmote = { MaxCalls = 3, Window = 3 },
 	PredictionPick = { MaxCalls = 4, Window = 3 },
+	ScooterDismount = { MaxCalls = 4, Window = 3 },
 	PredictionShopBuy = { MaxCalls = 3, Window = 3 },
 	PredictionShopEquip = { MaxCalls = 4, Window = 3 },
 }

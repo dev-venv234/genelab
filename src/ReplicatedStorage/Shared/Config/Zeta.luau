@@ -49,6 +49,24 @@ Zeta.Drones = {
 	Glow = Color3.fromRGB(70, 225, 255),
 }
 
+-- ZETA scooters: take one from a dock, ride faster, get off with a button / X. Cosmetic transport only: no gameplay effect.
+Zeta.Scooter = {
+	Speed = 34, -- walking is 16
+	JumpHeight = 2.2,
+	HipBoost = 0.35, -- lifts the character onto the deck
+	TakeCooldown = 1.0,
+	CheckSeconds = 0.5, -- how often riders are checked against the "no scooters here" rules
+	DismountKey = Enum.KeyCode.X,
+	PromptDistance = 9,
+	RideAnimation = "rbxassetid://507766666", -- standing idle pose, so legs don't "run" on the deck
+	Blocked = {
+		Busy = "You can't ride while queued or in a fight.",
+		Wild = "Scooters stay in the lab. Parked it.",
+		Spectating = "Parked your scooter to spectate.",
+		Controlling = "Parked your scooter.",
+	},
+}
+
 Zeta.Card = { ShowSeconds = 7, FirstShowSeconds = 9 }
 
 function Zeta.ClearanceFor(level: number): { Name: string, Color: Color3 }

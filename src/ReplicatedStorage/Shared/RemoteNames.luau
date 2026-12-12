@@ -21,6 +21,7 @@ return {
 		SpectateList = "SpectateList", -- client -> server: () -> (ok, { match info })
 		SpectateJoin = "SpectateJoin", -- client -> server: (matchId, "Stands" | "Remote") -> (ok, message)
 		SpectateLeave = "SpectateLeave", -- client -> server: () -> ok
+		ScooterDismount = "ScooterDismount", -- client -> server: () -> (ok, message)
 		PredictionPick = "PredictionPick", -- client -> server: (matchId, side 1|2) -> (ok, message)
 		PredictionShopBuy = "PredictionShopBuy", -- client -> server: (itemId) -> (ok, message)
 		PredictionShopEquip = "PredictionShopEquip", -- client -> server: (kind, itemId|nil) -> (ok, message)
